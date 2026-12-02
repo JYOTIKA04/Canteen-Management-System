@@ -1,0 +1,138 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}My Orders - Campus Canteen Pre-Order{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 fw-bold mb-1">My Pre-Orders</h1>
+            <p class="text-muted small mb-0">Track active kitchen tokens and view past order invoices</p>
+        </div>
+        <a href="{% url 'menu' %}" class="btn btn-primary btn-sm">
+            <i class="bi bi-plus-lg me-1"></i> Place New Order
+        </a>
+    </div>
+
+    <!-- Active Orders Section -->
+    <div class="mb-5">
+        <h5 class="fw-bold mb-3 d-flex align-items-center gap-2">
+            <span class="spinner-grow spinner-grow-sm text-primary" role="status"></span>
+            Active Kitchen & Counter Orders
+            <span class="badge bg-primary rounded-pill">{{ active_orders.count }}</span>
+        </h5>
+
+        {% if active_orders %}
+        <div class="row g-3">
+            {% for order in active_orders %}
+            <div class="col-md-6 col-lg-4">
+                <div class="card border-0 shadow-sm rounded-4 p-4 h-100 d-flex flex-column justify-content-between border-top border-4 border-{{ order.badge_color }}">
+                    <div>
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="badge bg-{{ order.badge_color }} px-3 py-1">{{ order.get_status_display }}</span>
+                            <span class="text-muted small">{{ order.created_at|timesince }} ago</span>
+                        </div>
+
+                        <div class="my-2">
+                            <small class="text-muted text-uppercase" style="font-size: 0.7rem;">Call Token</small>
+                            <div class="h2 fw-extrabold text-primary mb-0 font-heading">{{ order.order_token }}</div>
+                        </div>
+
+                        <div class="p-2 bg-light rounded-3 my-2 small">
+                            <div class="text-muted"><i class="bi bi-clock me-1"></i> Pickup: <strong class="text-dark">{{ order.pickup_time }}</strong></div>
+                        </div>
+
+                        <div class="small text-muted mb-3">
+                            <div class="fw-semibold text-dark mb-1">Items:</div>
+                            {% for item in order.items.all %}
+                                <div>• {{ item.quantity }}x {{ item.item_name }}</div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="pt-3 border-top d-flex justify-content-between align-items-center">
+                        <span class="fw-bold fs-5 text-dark">₹{{ order.total_amount }}</span>
+                        <a href="{% url 'order_detail' order.order_number %}" class="btn btn-sm btn-primary">
+                            Track Status <i class="bi bi-arrow-right ms-1"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="card border-0 shadow-sm rounded-4 p-4 text-center text-muted">
+            <i class="bi bi-check2-circle fs-2 text-success mb-2 d-block"></i>
+            <p class="mb-0">No active orders right now. Ready for a snack?</p>
+            <div class="mt-2">
+                <a href="{% url 'menu' %}" class="btn btn-outline-primary btn-sm">Explore Menu</a>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Past Orders History -->
+    <div>
+        <h5 class="fw-bold mb-3">Past Orders</h5>
+
+        {% if past_orders %}
+        <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead class="table-light small text-uppercase">
+                        <tr>
+                            <th>Token / Ref</th>
+                            <th>Date</th>
+                            <th>Dishes</th>
+                            <th>Pickup Schedule</th>
+                            <th>Total</th>
+                            <th>Status</th>
+                            <th class="text-end pe-4">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for order in past_orders %}
+                        <tr>
+                            <td>
+                                <div class="fw-bold text-primary">{{ order.order_token }}</div>
+                                <small class="text-muted">{{ order.order_number }}</small>
+                            </td>
+                            <td class="small">{{ order.created_at|date:"d M Y, h:i A" }}</td>
+                            <td class="small">
+                                {% for item in order.items.all %}
+                                    <div>{{ item.quantity }}x {{ item.item_name }}</div>
+                                {% endfor %}
+                            </td>
+                            <td class="small">{{ order.pickup_time }}</td>
+                            <td class="fw-bold text-dark">₹{{ order.total_amount }}</td>
+                            <td>
+                                <span class="badge bg-{{ order.badge_color }}">{{ order.get_status_display }}</span>
+                            </td>
+                            <td class="text-end pe-4">
+                                <div class="d-inline-flex gap-2">
+                                    <a href="{% url 'order_detail' order.order_number %}" class="btn btn-sm btn-outline-secondary" title="View Receipt">
+                                        <i class="bi bi-receipt"></i>
+                                    </a>
+                                    <form action="{% url 'reorder_items' order.order_number %}" method="POST" class="d-inline">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-sm btn-outline-primary" title="Reorder dishes">
+                                            <i class="bi bi-arrow-repeat"></i> Re-order
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% else %}
+        <div class="card border-0 shadow-sm rounded-4 p-4 text-center text-muted">
+            <p class="mb-0">No past completed orders yet.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

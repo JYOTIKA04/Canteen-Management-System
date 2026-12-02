@@ -1,0 +1,190 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Counter QR Scanner - Food Pickup Handover{% endblock %}
+
+{% block extra_css %}
+<!-- html5-qrcode library for camera scanning -->
+<script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+{% endblock %}
+
+{% block content %}
+<div class="bg-dark text-white py-3 border-bottom border-secondary mb-4">
+    <div class="container d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+            <div class="d-flex align-items-center gap-2">
+                <span class="badge bg-warning text-dark fw-bold">STAFF PORTAL</span>
+                <h1 class="h4 fw-bold mb-0"><i class="bi bi-qr-code-scan me-2 text-warning"></i>Food Handover QR Scanner</h1>
+            </div>
+            <small class="text-secondary-subtle">Scan student order QR code or enter token number to verify and complete pickup</small>
+        </div>
+
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <a href="{% url 'canteen_dashboard' %}" class="btn btn-sm btn-outline-light">
+                <i class="bi bi-kanban me-1"></i> Live Orders
+            </a>
+            <a href="{% url 'canteen_qr_scanner' %}" class="btn btn-sm btn-primary active">
+                <i class="bi bi-qr-code-scan me-1"></i> QR Scanner
+            </a>
+            <a href="{% url 'canteen_menu_manage' %}" class="btn btn-sm btn-outline-light">
+                <i class="bi bi-card-checklist me-1"></i> Menu & Stock
+            </a>
+            <a href="{% url 'canteen_analytics' %}" class="btn btn-sm btn-outline-light">
+                <i class="bi bi-graph-up me-1"></i> Analytics
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="container pb-5">
+    <div class="row g-4 justify-content-center">
+        <!-- Left: Camera & Scanner Input Card -->
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm rounded-4 p-4 bg-white mb-4">
+                <h5 class="fw-bold mb-3 d-flex align-items-center gap-2">
+                    <i class="bi bi-camera-fill text-primary"></i> Live Camera QR Scanner
+                </h5>
+
+                <div id="qr-reader" style="width: 100%; min-height: 250px; background: #000; border-radius: 12px; overflow: hidden;" class="mb-3"></div>
+
+                <div class="text-center mb-3">
+                    <button id="startScanBtn" class="btn btn-sm btn-outline-primary me-2">
+                        <i class="bi bi-camera-video me-1"></i> Start Camera Scanner
+                    </button>
+                    <button id="stopScanBtn" class="btn btn-sm btn-outline-secondary d-none">
+                        <i class="bi bi-stop-circle me-1"></i> Stop Camera
+                    </button>
+                </div>
+
+                <div class="position-relative text-center my-3">
+                    <hr class="text-muted">
+                    <span class="position-absolute top-50 start-50 translate-middle bg-white px-2 small text-muted">OR ENTER TOKEN / REF MANUALLY</span>
+                </div>
+
+                <!-- Manual / Barcode Gun Form -->
+                <form id="qrVerifyForm" action="{% url 'verify_pickup_qr' %}" method="POST">
+                    {% csrf_token %}
+                    <div class="input-group input-group-lg mb-2">
+                        <span class="input-group-text bg-light"><i class="bi bi-upc-scan"></i></span>
+                        <input type="text" id="qrScanInput" name="scan_data" class="form-control" placeholder="Scan QR or enter T-101 / ORD-..." autofocus required>
+                        <button type="submit" class="btn btn-primary fw-bold px-4">
+                            Verify & Hand Over
+                        </button>
+                    </div>
+                    <small class="text-muted">Tip: Compatible with handheld USB barcode/QR scanners and manual token entry.</small>
+                </form>
+            </div>
+
+            <!-- Dynamic Verification Result Box -->
+            <div id="qrScanResultBox" class="d-none">
+                <div id="qrScanResultContent"></div>
+            </div>
+        </div>
+
+        <!-- Right: Recent Pickups Today -->
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm rounded-4 p-4 bg-white h-100">
+                <h5 class="fw-bold mb-3 d-flex align-items-center gap-2">
+                    <i class="bi bi-clock-history text-success"></i> Recently Handed Over Today
+                </h5>
+
+                <div class="table-responsive">
+                    <table class="table align-middle">
+                        <thead class="table-light small text-uppercase">
+                            <tr>
+                                <th>Token</th>
+                                <th>Student</th>
+                                <th>Items</th>
+                                <th>Time</th>
+                                <th>Callout</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for ord in recent_collections %}
+                            <tr>
+                                <td class="fw-bold text-primary">{{ ord.order_token }}</td>
+                                <td class="small">
+                                    <div class="fw-semibold">{{ ord.user.get_full_name|default:ord.user.username }}</div>
+                                    <small class="text-muted">{{ ord.user.profile.student_id|default:"N/A" }}</small>
+                                </td>
+                                <td class="small">{{ ord.items.count }} items (₹{{ ord.total_amount }})</td>
+                                <td class="small text-muted">{{ ord.collected_at|date:"h:i A" }}</td>
+                                <td>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" onclick="window.playCounterChime(); window.announceToken('{{ ord.order_token }}', 'Express Counter');" title="Re-announce student token">
+                                        <i class="bi bi-megaphone-fill text-info"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="5" class="text-center py-4 text-muted">
+                                    No food handovers processed yet today.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    let html5QrcodeScanner = null;
+    const startBtn = document.getElementById('startScanBtn');
+    const stopBtn = document.getElementById('stopScanBtn');
+    const inputField = document.getElementById('qrScanInput');
+    const qrForm = document.getElementById('qrVerifyForm');
+
+    function onScanSuccess(decodedText, decodedResult) {
+        if (inputField) {
+            inputField.value = decodedText;
+            // Submit form automatically
+            qrForm.dispatchEvent(new Event('submit'));
+        }
+    }
+
+    if (startBtn && typeof Html5Qrcode !== 'undefined') {
+        const html5QrCode = new Html5Qrcode("qr-reader");
+
+        startBtn.addEventListener('click', function () {
+            Html5Qrcode.getCameras().then(devices => {
+                if (devices && devices.length) {
+                    const cameraId = devices[0].id;
+                    html5QrCode.start(
+                        cameraId,
+                        { fps: 10, qrbox: { width: 220, height: 220 } },
+                        (decodedText) => {
+                            onScanSuccess(decodedText);
+                            html5QrCode.stop();
+                            startBtn.classList.remove('d-none');
+                            stopBtn.classList.add('d-none');
+                        },
+                        (errorMessage) => {}
+                    ).then(() => {
+                        startBtn.classList.add('d-none');
+                        stopBtn.classList.remove('d-none');
+                    });
+                } else {
+                    alert('No camera found on this device. You can enter or scan the token in the text box below.');
+                }
+            }).catch(err => {
+                console.warn(err);
+                alert('Camera access unavailable or blocked. Please type the token number manually.');
+            });
+        });
+
+        stopBtn.addEventListener('click', function () {
+            html5QrCode.stop().then(() => {
+                startBtn.classList.remove('d-none');
+                stopBtn.classList.add('d-none');
+            });
+        });
+    }
+});
+</script>
+{% endblock %}

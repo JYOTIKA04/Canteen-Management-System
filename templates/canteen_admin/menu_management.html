@@ -1,0 +1,193 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Manage Menu Items & Stock - Canteen Admin{% endblock %}
+
+{% block content %}
+<div class="bg-dark text-white py-3 border-bottom border-secondary mb-4">
+    <div class="container d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+            <div class="d-flex align-items-center gap-2">
+                <span class="badge bg-warning text-dark fw-bold">STAFF PORTAL</span>
+                <h1 class="h4 fw-bold mb-0">Menu & Automatic Stock Management</h1>
+            </div>
+            <small class="text-secondary-subtle">Manage food dishes, track portion quantities, restock inventory, and toggle availability</small>
+        </div>
+
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <a href="{% url 'canteen_dashboard' %}" class="btn btn-sm btn-outline-light">
+                <i class="bi bi-kanban me-1"></i> Live Orders
+            </a>
+            <a href="{% url 'canteen_qr_scanner' %}" class="btn btn-sm btn-outline-warning">
+                <i class="bi bi-qr-code-scan me-1"></i> QR Scanner
+            </a>
+            <a href="{% url 'canteen_menu_manage' %}" class="btn btn-sm btn-primary active">
+                <i class="bi bi-card-checklist me-1"></i> Menu & Stock
+            </a>
+            <a href="{% url 'canteen_categories' %}" class="btn btn-sm btn-outline-light">
+                <i class="bi bi-tags me-1"></i> Categories
+            </a>
+            <a href="{% url 'canteen_analytics' %}" class="btn btn-sm btn-outline-light">
+                <i class="bi bi-graph-up me-1"></i> Analytics
+            </a>
+            <a href="{% url 'canteen_settings' %}" class="btn btn-sm btn-outline-light">
+                <i class="bi bi-gear me-1"></i> Settings
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="container pb-5">
+    <!-- Action Bar & Stock Filters -->
+    <div class="card border-0 shadow-sm rounded-4 p-3 mb-4 bg-white">
+        <div class="row align-items-center g-3">
+            <div class="col-md-3">
+                <a href="{% url 'canteen_add_item' %}" class="btn btn-primary fw-semibold shadow-sm w-100">
+                    <i class="bi bi-plus-circle me-1"></i> Add Food Item
+                </a>
+            </div>
+
+            <!-- Stock quick filters -->
+            <div class="col-md-4 d-flex gap-1 overflow-x-auto">
+                <a href="{% url 'canteen_menu_manage' %}" class="btn btn-sm {% if not stock_filter %}btn-dark{% else %}btn-outline-secondary{% endif %}">
+                    All Items
+                </a>
+                <a href="{% url 'canteen_menu_manage' %}?stock=low" class="btn btn-sm {% if stock_filter == 'low' %}btn-warning text-dark fw-bold{% else %}btn-outline-warning text-dark{% endif %}">
+                    <i class="bi bi-exclamation-triangle-fill text-warning me-1"></i> Low Stock (≤5)
+                </a>
+                <a href="{% url 'canteen_menu_manage' %}?stock=out" class="btn btn-sm {% if stock_filter == 'out' %}btn-danger text-white{% else %}btn-outline-danger{% endif %}">
+                    Sold Out (0)
+                </a>
+            </div>
+
+            <!-- Search and Category Filter -->
+            <div class="col-md-5">
+                <form method="GET" action="{% url 'canteen_menu_manage' %}" class="row g-2 justify-content-md-end">
+                    {% if stock_filter %}<input type="hidden" name="stock" value="{{ stock_filter }}">{% endif %}
+                    <div class="col-sm-5">
+                        <select name="category" class="form-select form-select-sm" onchange="this.form.submit()">
+                            <option value="">All Categories</option>
+                            {% for cat in categories %}
+                            <option value="{{ cat.slug }}" {% if selected_category == cat.slug %}selected{% endif %}>{{ cat.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-sm-7">
+                        <div class="input-group input-group-sm">
+                            <input type="text" name="q" value="{{ q|default:'' }}" class="form-control" placeholder="Search dish...">
+                            <button class="btn btn-outline-secondary" type="submit">Filter</button>
+                            {% if q or selected_category or stock_filter %}
+                            <a href="{% url 'canteen_menu_manage' %}" class="btn btn-outline-danger" title="Clear"><i class="bi bi-x-lg"></i></a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Items Table -->
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden bg-white">
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead class="table-light small text-uppercase">
+                    <tr>
+                        <th style="min-width: 260px;">Food Item</th>
+                        <th>Category</th>
+                        <th>Price (₹)</th>
+                        <th>Inventory Stock</th>
+                        <th>Live Availability</th>
+                        <th>Quick Restock</th>
+                        <th class="text-end pe-4">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in items %}
+                    <tr>
+                        <td>
+                            <div class="d-flex align-items-center gap-3">
+                                <img src="{{ item.get_photo }}" alt="{{ item.name }}" class="rounded-3 object-fit-cover" style="width: 50px; height: 50px;">
+                                <div>
+                                    <div class="fw-bold text-dark">{{ item.name }}</div>
+                                    <div class="d-flex align-items-center gap-2 small text-muted">
+                                        <div class="dietary-indicator {{ item.dietary_type|lower }}" style="width: 12px; height: 12px;"></div>
+                                        <span>{{ item.get_dietary_type_display }}</span>
+                                        <span>•</span>
+                                        <span>~{{ item.prep_time }}m prep</span>
+                                        <span>•</span>
+                                        <span class="text-warning"><i class="bi bi-star-fill"></i> {{ item.average_rating|default:"5.0" }}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <span class="badge bg-light text-dark border">{{ item.category.name }}</span>
+                        </td>
+                        <td class="fw-bold text-dark">₹{{ item.price }}</td>
+                        <td>
+                            {% if item.stock_quantity == 0 %}
+                                <span class="badge bg-danger">0 - Depleted</span>
+                            {% elif item.is_low_stock %}
+                                <span class="badge bg-warning text-dark"><i class="bi bi-exclamation-circle-fill me-1"></i> {{ item.stock_quantity }} Left (Low)</span>
+                            {% else %}
+                                <span class="badge bg-success-subtle text-success fw-bold">{{ item.stock_quantity }} portions</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="form-check form-switch mb-0">
+                                    <input class="form-check-input item-stock-toggle" type="checkbox" role="switch" 
+                                           data-item-id="{{ item.id }}" 
+                                           data-url="{% url 'canteen_toggle_item' item.id %}"
+                                           {% if item.is_available %}checked{% endif %}>
+                                </div>
+                                <span id="stock-status-{{ item.id }}" class="badge {% if item.is_available %}bg-success{% else %}bg-danger{% endif %}">
+                                    {% if item.is_available %}In Stock{% else %}Out of Stock{% endif %}
+                                </span>
+                            </div>
+                        </td>
+                        <td>
+                            <!-- 1-Click Fast Restock Form -->
+                            <form action="{% url 'canteen_restock_item' item.id %}" method="POST" class="d-inline-flex gap-1">
+                                {% csrf_token %}
+                                <input type="hidden" name="add_stock" value="20">
+                                <button type="submit" class="btn btn-sm btn-outline-success py-1 px-2" title="Add 20 portions to stock">
+                                    <i class="bi bi-plus-lg"></i> +20
+                                </button>
+                            </form>
+                            <form action="{% url 'canteen_restock_item' item.id %}" method="POST" class="d-inline-flex gap-1">
+                                {% csrf_token %}
+                                <input type="hidden" name="add_stock" value="50">
+                                <button type="submit" class="btn btn-sm btn-outline-primary py-1 px-2" title="Add 50 portions to stock">
+                                    +50
+                                </button>
+                            </form>
+                        </td>
+                        <td class="text-end pe-4">
+                            <div class="d-inline-flex gap-2">
+                                <a href="{% url 'canteen_edit_item' item.id %}" class="btn btn-sm btn-outline-secondary" title="Edit Item">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                <form action="{% url 'canteen_delete_item' item.id %}" method="POST" class="d-inline" onsubmit="return confirm('Are you sure you want to delete this menu item?');">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete Item">
+                                        <i class="bi bi-trash3"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="text-center py-5 text-muted">
+                            <i class="bi bi-egg-fried display-4 d-block mb-2"></i>
+                            No menu items found. <a href="{% url 'canteen_add_item' %}" class="fw-bold">Add your first dish</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,142 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}My Profile & Wallet - Campus Canteen Pre-Order{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="mb-4">
+        <h1 class="h3 fw-bold mb-1">Student Profile & Campus Wallet</h1>
+        <p class="text-muted small mb-0">Manage your contact details and campus pre-paid wallet balance</p>
+    </div>
+
+    <div class="row g-4">
+        <!-- Left: Digital Campus Card & Wallet -->
+        <div class="col-lg-5">
+            <!-- Digital Student Canteen Card -->
+            <div class="card border-0 shadow-sm rounded-4 p-4 text-white mb-4" style="background: linear-gradient(135deg, #0d2b45 0%, #153b5c 50%, #204060 100%);">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="bi bi-mortarboard-fill fs-4 text-warning"></i>
+                        <span class="fw-bold tracking-wide">CAMPUS CARD</span>
+                    </div>
+                    <span class="badge bg-warning text-dark fw-bold">Active</span>
+                </div>
+
+                <div class="mb-4">
+                    <small class="text-light text-opacity-75 text-uppercase">Pre-Paid Wallet Balance</small>
+                    <div class="display-5 fw-bold text-white mb-0">₹{{ profile.wallet_balance }}</div>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-end pt-3 border-top border-light border-opacity-25 small">
+                    <div>
+                        <div class="fw-bold">{{ user.get_full_name|default:user.username }}</div>
+                        <div class="text-light text-opacity-75">ID: {{ profile.student_id|default:"N/A" }}</div>
+                    </div>
+                    <div class="text-end text-light text-opacity-75">
+                        {{ profile.hostel_or_department|default:"Campus Student" }}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Wallet Top-Up Simulator -->
+            <div class="card border-0 shadow-sm rounded-4 p-4 mb-4">
+                <h5 class="fw-bold mb-3 d-flex align-items-center gap-2">
+                    <i class="bi bi-wallet2 text-success"></i> Top Up Campus Wallet
+                </h5>
+                <p class="text-muted small mb-3">Add digital credits to your account for quick 1-click food pre-ordering:</p>
+
+                <form method="POST" action="{% url 'profile' %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="topup_wallet">
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold text-muted">Select Top-Up Amount:</label>
+                        <div class="d-flex gap-2 mb-2">
+                            <button type="button" class="btn btn-outline-secondary btn-sm flex-fill" onclick="document.getElementById('topup_amount').value=100;">+₹100</button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm flex-fill" onclick="document.getElementById('topup_amount').value=200;">+₹200</button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm flex-fill" onclick="document.getElementById('topup_amount').value=500;">+₹500</button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm flex-fill" onclick="document.getElementById('topup_amount').value=1000;">+₹1000</button>
+                        </div>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light">₹</span>
+                            <input type="number" name="topup_amount" id="topup_amount" class="form-control" value="200" min="10" step="10" required>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-success w-100 fw-semibold">
+                        <i class="bi bi-credit-card me-1"></i> Add Balance (Instant Credit)
+                    </button>
+                </form>
+            </div>
+
+            <!-- Stats Card -->
+            <div class="card border-0 shadow-sm rounded-4 p-4">
+                <h6 class="fw-bold mb-3">Your Canteen Statistics</h6>
+                <div class="row g-2 text-center">
+                    <div class="col-6">
+                        <div class="p-3 bg-light rounded-3">
+                            <div class="h4 fw-bold text-primary mb-0">{{ total_orders }}</div>
+                            <small class="text-muted">Total Orders</small>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="p-3 bg-light rounded-3">
+                            <div class="h4 fw-bold text-success mb-0">{{ completed_orders }}</div>
+                            <small class="text-muted">Completed</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right: Edit Profile Form -->
+        <div class="col-lg-7">
+            <div class="card border-0 shadow-sm rounded-4 p-4 p-md-5">
+                <h5 class="fw-bold mb-4 border-bottom pb-2">Edit Profile Information</h5>
+
+                <form method="POST" action="{% url 'profile' %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="update_profile">
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">First Name</label>
+                            {{ form.first_name }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Last Name</label>
+                            {{ form.last_name }}
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Campus Email</label>
+                            {{ form.email }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Phone Number</label>
+                            {{ form.phone_number }}
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Student ID / Roll Number</label>
+                            {{ form.student_id }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Hostel / Department</label>
+                            {{ form.hostel_or_department }}
+                        </div>
+                    </div>
+
+                    <div class="mt-4 pt-3 border-top d-flex justify-content-between align-items-center">
+                        <span class="text-muted small">Role: <strong class="text-dark">{{ profile.get_role_display }}</strong></span>
+                        <button type="submit" class="btn btn-primary px-4 fw-semibold shadow-sm">
+                            <i class="bi bi-save me-1"></i> Save Profile
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

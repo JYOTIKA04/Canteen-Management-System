@@ -1,0 +1,85 @@
+<footer class="footer-custom">
+    <div class="container">
+        <div class="row g-4">
+            <!-- Col 1: About -->
+            <div class="col-lg-4 col-md-6">
+                <div class="d-flex align-items-center gap-2 mb-3">
+                    <div class="brand-icon-wrapper" style="width: 36px; height: 36px; font-size: 1.1rem;">
+                        <i class="bi bi-cup-hot-fill"></i>
+                    </div>
+                    <span class="fs-4 fw-bold text-white font-heading">Campus Canteen</span>
+                </div>
+                <p class="small text-secondary-subtle mb-3">
+                    Smart campus pre-ordering system designed to eliminate long lunchtime queues, streamline canteen kitchen operations, and deliver fresh meals on time for students and faculty.
+                </p>
+                <div class="d-flex gap-2">
+                    <span class="badge bg-secondary"><i class="bi bi-shield-check me-1"></i> Subsidized Campus Meals</span>
+                    <span class="badge bg-secondary"><i class="bi bi-lightning-charge me-1"></i> Rapid Pickup</span>
+                </div>
+            </div>
+
+            <!-- Col 2: Quick Links -->
+            <div class="col-lg-2 col-md-6">
+                <h6 class="text-white fw-bold mb-3 font-heading">Explore</h6>
+                <ul class="list-unstyled small">
+                    <li class="mb-2"><a href="{% url 'home' %}">Home</a></li>
+                    <li class="mb-2"><a href="{% url 'menu' %}">Full Menu</a></li>
+                    <li class="mb-2"><a href="{% url 'cart' %}">Cart & Checkout</a></li>
+                    <li class="mb-2"><a href="{% url 'order_history' %}">My Orders</a></li>
+                    <li class="mb-2"><a href="{% url 'profile' %}">Campus Wallet</a></li>
+                </ul>
+            </div>
+
+            <!-- Col 3: Timings & Counter -->
+            <div class="col-lg-3 col-md-6">
+                <h6 class="text-white fw-bold mb-3 font-heading">Operating Hours</h6>
+                <ul class="list-unstyled small text-secondary-subtle">
+                    <li class="mb-2 d-flex justify-content-between">
+                        <span>Monday - Saturday:</span>
+                        <span class="text-white fw-semibold">{{ canteen_settings.opening_time }} - {{ canteen_settings.closing_time }}</span>
+                    </li>
+                    <li class="mb-2 d-flex justify-content-between">
+                        <span>Sunday / Holidays:</span>
+                        <span class="text-white fw-semibold">09:00 AM - 07:00 PM</span>
+                    </li>
+                    <li class="mt-3">
+                        <i class="bi bi-geo-alt-fill text-warning me-1"></i> {{ canteen_settings.location }}
+                    </li>
+                    <li class="mt-1">
+                        <i class="bi bi-telephone-fill text-warning me-1"></i> {{ canteen_settings.contact_phone }}
+                    </li>
+                </ul>
+            </div>
+
+            <!-- Col 4: Academic Project Badge -->
+            <div class="col-lg-3 col-md-6">
+                <h6 class="text-white fw-bold mb-3 font-heading">Academic Project</h6>
+                <div class="card bg-dark border-secondary p-3 text-secondary-subtle small">
+                    <div class="fw-semibold text-white mb-1">
+                        <i class="bi bi-code-square text-primary me-1"></i> Django Full-Stack Web App
+                    </div>
+                    <p class="mb-2" style="font-size: 0.8rem;">
+                        Built with Python, Django 5, Bootstrap 5, SQLite, and Vanilla JS.
+                    </p>
+                    <div class="d-flex align-items-center justify-content-between pt-2 border-top border-secondary">
+                        <span class="text-muted" style="font-size: 0.75rem;">Status: Production Ready</span>
+                        <span class="badge bg-success-subtle text-success">Active</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="mt-4 pt-3 border-top border-secondary d-flex flex-column flex-sm-row justify-content-between align-items-center small text-secondary-subtle">
+            <div>
+                © 2026 Campus Canteen Pre-Order Management System. All rights reserved.
+            </div>
+            <div class="d-flex gap-3 mt-2 mt-sm-0">
+                <a href="{% url 'menu' %}">Browse Food</a>
+                <span>•</span>
+                <a href="{% url 'canteen_dashboard' %}">Staff KDS</a>
+                <span>•</span>
+                <a href="/admin/">Django Admin</a>
+            </div>
+        </div>
+    </div>
+</footer>

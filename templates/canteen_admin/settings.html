@@ -1,0 +1,94 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Canteen Settings & Announcements - Canteen Admin{% endblock %}
+
+{% block content %}
+<div class="bg-dark text-white py-3 border-bottom border-secondary mb-4">
+    <div class="container d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+            <div class="d-flex align-items-center gap-2">
+                <span class="badge bg-warning text-dark fw-bold">STAFF PORTAL</span>
+                <h1 class="h4 fw-bold mb-0">Canteen Operations & Settings</h1>
+            </div>
+            <small class="text-secondary-subtle">Configure canteen operating status, banner broadcasts, timings, and location</small>
+        </div>
+
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <a href="{% url 'canteen_dashboard' %}" class="btn btn-sm btn-outline-light">
+                <i class="bi bi-kanban me-1"></i> Live Orders
+            </a>
+            <a href="{% url 'canteen_menu_manage' %}" class="btn btn-sm btn-outline-light">
+                <i class="bi bi-card-checklist me-1"></i> Menu & Stock
+            </a>
+            <a href="{% url 'canteen_categories' %}" class="btn btn-sm btn-outline-light">
+                <i class="bi bi-tags me-1"></i> Categories
+            </a>
+            <a href="{% url 'canteen_analytics' %}" class="btn btn-sm btn-outline-light">
+                <i class="bi bi-graph-up me-1"></i> Analytics
+            </a>
+            <a href="{% url 'canteen_settings' %}" class="btn btn-sm btn-primary active">
+                <i class="bi bi-gear me-1"></i> Settings
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="container pb-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm rounded-4 p-4 p-md-5 bg-white">
+                <h5 class="fw-bold mb-4 border-bottom pb-2">Global Canteen Configuration</h5>
+
+                <form method="POST">
+                    {% csrf_token %}
+
+                    <!-- Canteen Open Status -->
+                    <div class="p-3 bg-light rounded-3 mb-4 d-flex align-items-center justify-content-between border">
+                        <div>
+                            <h6 class="fw-bold mb-1">Canteen Open & Accepting Pre-Orders</h6>
+                            <small class="text-muted">Turn off to temporarily suspend online pre-orders (e.g. during kitchen cleaning or break)</small>
+                        </div>
+                        <div class="form-check form-switch fs-4">
+                            {{ form.is_open }}
+                        </div>
+                    </div>
+
+                    <!-- Announcement Banner -->
+                    <div class="mb-4">
+                        <label class="form-label small fw-semibold">Campus Announcement Banner (Shown on Header)</label>
+                        {{ form.announcement }}
+                        <small class="text-muted" style="font-size: 0.75rem;">e.g. "⚡ Today's Special: Peri-Peri Paneer Roll & Chilled Cold Coffee combo at just ₹110!"</small>
+                    </div>
+
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Opening Time</label>
+                            {{ form.opening_time }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Closing Time</label>
+                            {{ form.closing_time }}
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Contact Phone Number</label>
+                            {{ form.contact_phone }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Pickup Counter Location</label>
+                            {{ form.location }}
+                        </div>
+                    </div>
+
+                    <div class="pt-3 border-top d-flex justify-content-end">
+                        <button type="submit" class="btn btn-primary px-4 fw-semibold shadow-sm">
+                            <i class="bi bi-check2-circle me-1"></i> Save Changes
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

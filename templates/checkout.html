@@ -1,0 +1,268 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Checkout & Pickup Slot - Campus Canteen Pre-Order{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="mb-4">
+        <h1 class="h3 fw-bold mb-1">Schedule Pickup & Payment</h1>
+        <p class="text-muted small mb-0">Book a pickup time interval to prevent counter overcrowding and select your preferred payment mode</p>
+    </div>
+
+    <form method="POST" action="{% url 'checkout' %}" id="checkoutForm">
+        {% csrf_token %}
+        <div class="row g-4">
+            <!-- Left: Checkout Options -->
+            <div class="col-lg-8">
+                <!-- 1. Pickup Slot Booking -->
+                <div class="card border-0 shadow-sm rounded-4 p-4 mb-4 bg-white">
+                    <div class="d-flex align-items-center justify-content-between mb-3 border-bottom pb-2">
+                        <div class="d-flex align-items-center gap-2">
+                            <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 28px; height: 28px; font-size: 0.9rem; font-weight: bold;">
+                                1
+                            </div>
+                            <h5 class="fw-bold mb-0">Book Pickup Slot & Time</h5>
+                        </div>
+                        <span class="badge bg-primary-subtle text-primary">Capacity Controlled</span>
+                    </div>
+
+                    <p class="text-muted small mb-3">
+                        Items take ~{{ max_prep_time }} mins to prepare fresh. Select an available time slot below to collect at Counter #1 or #2:
+                    </p>
+
+                    <!-- ASAP Option -->
+                    <div class="mb-3">
+                        <label class="form-check-label w-100" style="cursor: pointer;">
+                            <div class="border rounded-3 p-3 bg-light d-flex align-items-center justify-content-between border-2 border-primary-subtle">
+                                <div class="d-flex align-items-center gap-3">
+                                    <input class="form-check-input mt-0" type="radio" name="pickup_time" value="{{ asap_slot.value }}" checked>
+                                    <div>
+                                        <div class="fw-bold text-dark"><i class="bi bi-lightning-charge-fill text-warning me-1"></i> {{ asap_slot.label }}</div>
+                                        <small class="text-muted">Kitchen starts preparation immediately upon order</small>
+                                    </div>
+                                </div>
+                                <span class="badge bg-success-subtle text-success">Express Lane</span>
+                            </div>
+                        </label>
+                    </div>
+
+                    <!-- Scheduled Slots Grid -->
+                    {% if slots_data %}
+                    <h6 class="fw-bold text-muted small text-uppercase mt-4 mb-2">Or Choose a College Interval Slot:</h6>
+                    <div class="row g-3">
+                        {% for slot in slots_data %}
+                        <div class="col-md-6">
+                            <label class="form-check-label w-100 {% if slot.is_full %}opacity-50{% endif %}" style="cursor: {% if slot.is_full %}not-allowed{% else %}pointer{% endif %};">
+                                <div class="border rounded-3 p-3 bg-light h-100 d-flex flex-column justify-content-between">
+                                    <div class="d-flex align-items-start gap-2 mb-2">
+                                        <input class="form-check-input mt-1" type="radio" name="pickup_time" value="{{ slot.value }}" {% if slot.is_full %}disabled{% endif %}>
+                                        <div>
+                                            <div class="fw-bold text-dark">{{ slot.label }}</div>
+                                            <small class="text-muted d-block">{{ slot.type }}</small>
+                                        </div>
+                                    </div>
+
+                                    <div class="d-flex justify-content-between align-items-center pt-2 border-top small">
+                                        <span class="text-muted">Available Spots:</span>
+                                        {% if slot.is_full %}
+                                            <span class="badge bg-danger">Slot Full</span>
+                                        {% elif slot.spots_left <= 3 %}
+                                            <span class="badge bg-warning text-dark">{{ slot.spots_left }} spots left</span>
+                                        {% else %}
+                                            <span class="badge bg-success-subtle text-success">{{ slot.spots_left }} spots open</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </label>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+
+                    <!-- Custom time slot fallback -->
+                    <div class="mt-4 pt-3 border-top">
+                        <label for="custom_pickup_time" class="form-label small text-muted fw-semibold">Custom Pickup Schedule (Today):</label>
+                        <div class="input-group" style="max-width: 320px;">
+                            <span class="input-group-text bg-white"><i class="bi bi-clock"></i></span>
+                            <input type="text" name="custom_pickup_time" id="custom_pickup_time" class="form-control" placeholder="e.g. 01:45 PM after Chemistry Lab">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. Payment Method -->
+                <div class="card border-0 shadow-sm rounded-4 p-4 mb-4 bg-white">
+                    <div class="d-flex align-items-center gap-2 mb-3 border-bottom pb-2">
+                        <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 28px; height: 28px; font-size: 0.9rem; font-weight: bold;">
+                            2
+                        </div>
+                        <h5 class="fw-bold mb-0">Select Payment Mode</h5>
+                    </div>
+
+                    <div class="vstack gap-3">
+                        <!-- Option A: Campus Student Wallet -->
+                        <label class="form-check-label w-100" style="cursor: pointer;">
+                            <div class="border rounded-3 p-3 bg-light d-flex align-items-start gap-3">
+                                <input class="form-check-input mt-1" type="radio" name="payment_method" value="WALLET" checked>
+                                <div class="flex-grow-1">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <span class="fw-bold text-dark"><i class="bi bi-wallet2 text-success me-1"></i> Campus Student Wallet</span>
+                                        <span class="badge bg-success-subtle text-success">Instant 1-Click</span>
+                                    </div>
+                                    <div class="small text-muted mt-1">
+                                        Current Balance: <strong>₹{{ user_profile.wallet_balance }}</strong>
+                                        {% if user_profile.wallet_balance < total_amount %}
+                                            <span class="text-danger ms-2"><i class="bi bi-exclamation-circle"></i> Insufficient balance (need ₹{{ total_amount }})</span>
+                                        {% else %}
+                                            <span class="text-success ms-2"><i class="bi bi-check-circle"></i> Balance sufficient</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </label>
+
+                        <!-- Option B: UPI / QR Code -->
+                        <label class="form-check-label w-100" style="cursor: pointer;">
+                            <div class="border rounded-3 p-3 bg-light d-flex align-items-start gap-3">
+                                <input class="form-check-input mt-1" type="radio" name="payment_method" value="UPI">
+                                <div class="flex-grow-1">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <span class="fw-bold text-dark"><i class="bi bi-qr-code-scan text-primary me-1"></i> Online UPI / QR Code (Google Pay / PhonePe / Paytm)</span>
+                                        <span class="badge bg-primary-subtle text-primary">Simulated</span>
+                                    </div>
+                                    <div class="small text-muted mt-1">Instant digital payment confirmation via campus UPI gateway.</div>
+                                </div>
+                            </div>
+                        </label>
+
+                        <!-- Option C: Pay at Counter -->
+                        <label class="form-check-label w-100" style="cursor: pointer;">
+                            <div class="border rounded-3 p-3 bg-light d-flex align-items-start gap-3">
+                                <input class="form-check-input mt-1" type="radio" name="payment_method" value="CASH">
+                                <div class="flex-grow-1">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <span class="fw-bold text-dark"><i class="bi bi-cash-stack text-warning me-1"></i> Pay Cash at Canteen Counter</span>
+                                        <span class="badge bg-secondary-subtle text-secondary">Pay on Pickup</span>
+                                    </div>
+                                    <div class="small text-muted mt-1">Pay with cash or card directly when collecting your token at the counter.</div>
+                                </div>
+                            </div>
+                        </label>
+                    </div>
+
+                    <!-- UPI Details Preview Container -->
+                    <div id="upiDetailsSection" class="mt-3 p-3 bg-light-subtle border rounded-3 d-none">
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="bg-white p-2 border rounded text-center">
+                                <i class="bi bi-qr-code text-dark" style="font-size: 3rem;"></i>
+                                <div style="font-size: 0.65rem;" class="fw-bold text-muted">UPI QR</div>
+                            </div>
+                            <div>
+                                <h6 class="fw-bold mb-1">Campus Canteen UPI ID: <code class="text-primary">canteen@campusupi</code></h6>
+                                <p class="small text-muted mb-0">Total Payable: <strong class="text-dark">₹{{ total_amount }}</strong>. Your order will be automatically marked as paid upon placement.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. Special Instructions -->
+                <div class="card border-0 shadow-sm rounded-4 p-4 bg-white">
+                    <div class="d-flex align-items-center gap-2 mb-3">
+                        <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 28px; height: 28px; font-size: 0.9rem; font-weight: bold;">
+                            3
+                        </div>
+                        <h5 class="fw-bold mb-0">Kitchen Instructions (Optional)</h5>
+                    </div>
+                    <textarea name="special_instructions" class="form-control" rows="2" placeholder="e.g. Please provide extra paper napkins, packing parcel needed, separate gravy..."></textarea>
+                </div>
+            </div>
+
+            <!-- Right: Order Summary -->
+            <div class="col-lg-4">
+                <div class="card border-0 shadow-sm rounded-4 p-4 sticky-top bg-white" style="top: 100px;">
+                    <h5 class="fw-bold mb-3 border-bottom pb-2">Your Tray Summary</h5>
+
+                    <!-- Student Info Snapshot -->
+                    <div class="p-3 bg-light rounded-3 mb-3 small">
+                        <div class="fw-bold text-dark mb-1"><i class="bi bi-person-badge me-1"></i> {{ user.get_full_name|default:user.username }}</div>
+                        <div class="text-muted">Student ID: {{ user_profile.student_id|default:"N/A" }}</div>
+                        <div class="text-muted">Contact: {{ user_profile.phone_number|default:"N/A" }}</div>
+                    </div>
+
+                    <!-- Items snapshot -->
+                    <div class="vstack gap-2 mb-3 small" style="max-height: 220px; overflow-y: auto;">
+                        {% for item in cart_items %}
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <span class="fw-semibold text-dark">{{ item.quantity }}x {{ item.menu_item.name }}</span>
+                                {% if item.special_notes %}
+                                <div class="text-muted" style="font-size: 0.75rem;">Note: {{ item.special_notes }}</div>
+                                {% endif %}
+                            </div>
+                            <span class="fw-bold text-dark">₹{{ item.subtotal }}</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+
+                    <hr>
+
+                    <div class="d-flex justify-content-between mb-2 small">
+                        <span class="text-muted">Subtotal:</span>
+                        <span class="fw-semibold">₹{{ subtotal }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-3 small">
+                        <span class="text-muted">Express Queue Priority:</span>
+                        <span class="badge bg-success-subtle text-success">Included</span>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <span class="h5 fw-bold mb-0">Total to Pay:</span>
+                        <span class="h4 fw-bold text-primary mb-0">₹{{ total_amount }}</span>
+                    </div>
+
+                    <button type="submit" id="submitOrderBtn" class="btn btn-primary btn-lg w-100 py-3 shadow-sm fw-bold">
+                        <i class="bi bi-check2-circle me-1"></i> Confirm & Place Pre-Order
+                    </button>
+
+                    <div class="text-center mt-3 small text-muted">
+                        <i class="bi bi-qr-code text-primary me-1"></i> Generates Unique QR Code for Fast Pickup!
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const paymentRadios = document.querySelectorAll('input[name="payment_method"]');
+    const upiSection = document.getElementById('upiDetailsSection');
+    const checkoutForm = document.getElementById('checkoutForm');
+    const submitBtn = document.getElementById('submitOrderBtn');
+
+    function togglePaymentDetails() {
+        const selected = document.querySelector('input[name="payment_method"]:checked');
+        if (selected && selected.value === 'UPI') {
+            if (upiSection) upiSection.classList.remove('d-none');
+        } else {
+            if (upiSection) upiSection.classList.add('d-none');
+        }
+    }
+
+    paymentRadios.forEach(radio => {
+        radio.addEventListener('change', togglePaymentDetails);
+    });
+    togglePaymentDetails();
+
+    // Prevent double submissions
+    if (checkoutForm && submitBtn) {
+        checkoutForm.addEventListener('submit', function() {
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status"></span> Generating Token & QR...';
+        });
+    }
+});
+</script>
+{% endblock %}

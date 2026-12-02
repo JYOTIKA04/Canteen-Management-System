@@ -1,0 +1,244 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Menu - Campus Canteen Pre-Order Management System{% endblock %}
+
+{% block content %}
+<div class="py-4 bg-white border-bottom">
+    <div class="container">
+        <div class="row align-items-center g-3">
+            <div class="col-md-6">
+                <h1 class="h3 fw-bold mb-1">Canteen Menu</h1>
+                <p class="text-muted small mb-0">Browse fresh meals, snacks & drinks. Pre-order and pick up hot!</p>
+            </div>
+            
+            <!-- Search & Filter Form -->
+            <div class="col-md-6">
+                <form method="GET" action="{% url 'menu' %}" class="row g-2 justify-content-md-end">
+                    {% if selected_category %}<input type="hidden" name="category" value="{{ selected_category.slug }}">{% endif %}
+                    {% if dietary %}<input type="hidden" name="dietary" value="{{ dietary }}">{% endif %}
+                    {% if budget %}<input type="hidden" name="budget" value="{{ budget }}">{% endif %}
+                    {% if only_favorites %}<input type="hidden" name="favorites" value="1">{% endif %}
+                    
+                    <div class="col-8 col-sm-7">
+                        <div class="input-group">
+                            <span class="input-group-text bg-light border-end-0"><i class="bi bi-search text-muted"></i></span>
+                            <input type="text" name="q" value="{{ query }}" class="form-control bg-light border-start-0" placeholder="Search dish name...">
+                        </div>
+                    </div>
+                    <div class="col-4 col-sm-4">
+                        <select name="sort" class="form-select bg-light" onchange="this.form.submit()">
+                            <option value="category" {% if sort_by == 'category' %}selected{% endif %}>Default</option>
+                            <option value="rating" {% if sort_by == 'rating' %}selected{% endif %}>★ Highest Rated</option>
+                            <option value="price_asc" {% if sort_by == 'price_asc' %}selected{% endif %}>₹ Low to High</option>
+                            <option value="price_desc" {% if sort_by == 'price_desc' %}selected{% endif %}>₹ High to Low</option>
+                            <option value="prep_asc" {% if sort_by == 'prep_asc' %}selected{% endif %}>Fastest Prep</option>
+                        </select>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Category Horizontal Filter Pills -->
+        <div class="d-flex gap-2 overflow-x-auto pb-2 pt-3 mt-2 border-top">
+            <a href="{% url 'menu' %}{% if dietary %}?dietary={{ dietary }}{% endif %}{% if budget %}&budget={{ budget }}{% endif %}" 
+               class="btn btn-sm text-nowrap rounded-pill {% if not selected_category and not only_favorites %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+                All Categories
+            </a>
+            {% for cat in categories %}
+            <a href="{% url 'menu' %}?category={{ cat.slug }}{% if dietary %}&dietary={{ dietary }}{% endif %}{% if budget %}&budget={{ budget }}{% endif %}" 
+               class="btn btn-sm text-nowrap rounded-pill {% if selected_category.slug == cat.slug %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+                <i class="bi {{ cat.icon }} me-1"></i> {{ cat.name }}
+            </a>
+            {% endfor %}
+            {% if user.is_authenticated %}
+            <a href="{% url 'menu' %}?favorites=1" 
+               class="btn btn-sm text-nowrap rounded-pill {% if only_favorites %}btn-danger text-white{% else %}btn-outline-danger{% endif %}">
+                <i class="bi bi-heart-fill me-1"></i> My Favourites
+            </a>
+            {% endif %}
+        </div>
+
+        <!-- Budget & Dietary Filter Bar -->
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mt-3 pt-2 border-top small">
+            <!-- Budget Filters (₹30, ₹50, ₹100) -->
+            <div class="d-flex align-items-center gap-2">
+                <span class="text-muted fw-bold"><i class="bi bi-currency-rupee text-primary"></i> Budget:</span>
+                <a href="{% url 'menu' %}?{% if selected_category %}category={{ selected_category.slug }}&{% endif %}{% if dietary %}dietary={{ dietary }}&{% endif %}{% if query %}q={{ query }}&{% endif %}"
+                   class="badge text-decoration-none {% if not budget %}bg-primary text-white{% else %}bg-light text-dark border{% endif %}">
+                   All Prices
+                </a>
+                <a href="{% url 'menu' %}?budget=30{% if selected_category %}&category={{ selected_category.slug }}{% endif %}{% if dietary %}&dietary={{ dietary }}{% endif %}{% if query %}&q={{ query }}{% endif %}"
+                   class="badge text-decoration-none {% if budget == '30' %}bg-primary text-white{% else %}bg-light text-dark border border-warning-subtle{% endif %}">
+                   Under ₹30
+                </a>
+                <a href="{% url 'menu' %}?budget=50{% if selected_category %}&category={{ selected_category.slug }}{% endif %}{% if dietary %}&dietary={{ dietary }}{% endif %}{% if query %}&q={{ query }}{% endif %}"
+                   class="badge text-decoration-none {% if budget == '50' %}bg-primary text-white{% else %}bg-light text-dark border border-warning-subtle{% endif %}">
+                   Under ₹50
+                </a>
+                <a href="{% url 'menu' %}?budget=100{% if selected_category %}&category={{ selected_category.slug }}{% endif %}{% if dietary %}&dietary={{ dietary }}{% endif %}{% if query %}&q={{ query }}{% endif %}"
+                   class="badge text-decoration-none {% if budget == '100' %}bg-primary text-white{% else %}bg-light text-dark border border-warning-subtle{% endif %}">
+                   Under ₹100
+                </a>
+            </div>
+
+            <!-- Dietary Filters -->
+            <div class="d-flex align-items-center gap-2">
+                <span class="text-muted fw-semibold">Dietary:</span>
+                <a href="{% url 'menu' %}?{% if selected_category %}category={{ selected_category.slug }}&{% endif %}{% if budget %}budget={{ budget }}&{% endif %}{% if query %}q={{ query }}&{% endif %}"
+                   class="badge text-decoration-none {% if not dietary %}bg-dark text-white{% else %}bg-light text-dark border{% endif %}">
+                   All
+                </a>
+                <a href="{% url 'menu' %}?dietary=VEG{% if selected_category %}&category={{ selected_category.slug }}{% endif %}{% if budget %}&budget={{ budget }}{% endif %}{% if query %}&q={{ query }}{% endif %}"
+                   class="badge text-decoration-none {% if dietary == 'VEG' %}bg-success text-white{% else %}bg-light text-success border border-success-subtle{% endif %}">
+                   ● Pure Veg
+                </a>
+                <a href="{% url 'menu' %}?dietary=NON_VEG{% if selected_category %}&category={{ selected_category.slug }}{% endif %}{% if budget %}&budget={{ budget }}{% endif %}{% if query %}&q={{ query }}{% endif %}"
+                   class="badge text-decoration-none {% if dietary == 'NON_VEG' %}bg-danger text-white{% else %}bg-light text-danger border border-danger-subtle{% endif %}">
+                   ▲ Non-Veg
+                </a>
+                <a href="{% url 'menu' %}?dietary=EGG{% if selected_category %}&category={{ selected_category.slug }}{% endif %}{% if budget %}&budget={{ budget }}{% endif %}{% if query %}&q={{ query }}{% endif %}"
+                   class="badge text-decoration-none {% if dietary == 'EGG' %}bg-warning text-dark{% else %}bg-light text-warning-emphasis border border-warning-subtle{% endif %}">
+                   🥚 Egg
+                </a>
+                <a href="{% url 'menu' %}?dietary=BEV{% if selected_category %}&category={{ selected_category.slug }}{% endif %}{% if budget %}&budget={{ budget }}{% endif %}{% if query %}&q={{ query }}{% endif %}"
+                   class="badge text-decoration-none {% if dietary == 'BEV' %}bg-info text-dark{% else %}bg-light text-info border border-info-subtle{% endif %}">
+                   ☕ Drinks
+                </a>
+            </div>
+
+            <!-- In Stock Filter Toggle -->
+            <div>
+                <a href="{% url 'menu' %}?available={% if only_available %}0{% else %}1{% endif %}{% if selected_category %}&category={{ selected_category.slug }}{% endif %}{% if dietary %}&dietary={{ dietary }}{% endif %}{% if budget %}&budget={{ budget }}{% endif %}" 
+                   class="text-decoration-none {% if only_available %}text-success fw-bold{% else %}text-muted{% endif %}">
+                   <i class="bi {% if only_available %}bi-check-square-fill text-success{% else %}bi-square{% endif %} me-1"></i>
+                   In-Stock Only
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container py-4">
+    <!-- Active Filters Feedback -->
+    {% if query or selected_category or dietary or budget or only_available or only_favorites %}
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3 small">
+        <span class="text-muted">Active filters:</span>
+        {% if query %}<span class="badge bg-secondary">Search: "{{ query }}"</span>{% endif %}
+        {% if selected_category %}<span class="badge bg-primary">Category: {{ selected_category.name }}</span>{% endif %}
+        {% if budget %}<span class="badge bg-warning text-dark">Budget: Under ₹{{ budget }}</span>{% endif %}
+        {% if dietary %}<span class="badge bg-dark">Diet: {{ dietary }}</span>{% endif %}
+        {% if only_favorites %}<span class="badge bg-danger">Favourites</span>{% endif %}
+        {% if only_available %}<span class="badge bg-success">In Stock</span>{% endif %}
+        <a href="{% url 'menu' %}" class="text-danger text-decoration-none ms-2"><i class="bi bi-x-circle me-1"></i>Clear all</a>
+    </div>
+    {% endif %}
+
+    <!-- Items Grid -->
+    <div class="row g-4">
+        {% for item in items %}
+        <div class="col-12 col-sm-6 col-lg-4 col-xl-3">
+            <div class="food-card">
+                <div class="food-card-img-wrap">
+                    <img src="{{ item.get_photo }}" alt="{{ item.name }}" class="food-card-img" loading="lazy">
+                    
+                    <!-- Dietary Tag -->
+                    <div class="dietary-tag" title="{{ item.get_dietary_type_display }}">
+                        <div class="dietary-indicator {{ item.dietary_type|lower }}"></div>
+                    </div>
+
+                    <!-- Favourite Heart Button -->
+                    {% if user.is_authenticated %}
+                    <div class="fav-btn-wrap">
+                        <button class="fav-btn ajax-fav-btn {% if item.id in user_favorite_ids %}is-fav{% endif %}" 
+                                data-item-id="{{ item.id }}" 
+                                data-url="{% url 'toggle_favorite' item.id %}" 
+                                title="Save to favourites">
+                            <i class="bi {% if item.id in user_favorite_ids %}bi-heart-fill text-danger{% else %}bi-heart{% endif %}"></i>
+                        </button>
+                    </div>
+                    {% endif %}
+
+                    <!-- Prep Time -->
+                    <div class="food-prep-badge">
+                        <i class="bi bi-clock me-1"></i> {{ item.prep_time }} mins
+                    </div>
+
+                    <!-- Video Kitchen Reel Preview Button -->
+                    <button type="button" class="video-preview-btn" 
+                            data-video-url="{{ item.get_video_reel }}" 
+                            data-title="{{ item.name }}" 
+                            data-price="{{ item.price }}" 
+                            data-prep="{{ item.prep_time }}" 
+                            data-item-id="{{ item.id }}" 
+                            title="Watch 15s Kitchen Prep Reel">
+                        <i class="bi bi-play-circle-fill text-warning"></i> Reel
+                    </button>
+
+                    {% if item.is_out_of_stock %}
+                    <div class="out-of-stock-overlay">Sold Out</div>
+                    {% endif %}
+                </div>
+
+                <div class="food-card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-1">
+                        <small class="text-muted text-uppercase fw-semibold" style="font-size: 0.72rem;">{{ item.category.name }}</small>
+                        {% if item.calories %}
+                        <small class="text-muted" style="font-size: 0.72rem;"><i class="bi bi-fire text-warning"></i> {{ item.calories }} kcal</small>
+                        {% endif %}
+                    </div>
+
+                    <h5 class="fw-bold mb-1 fs-6">
+                        <a href="{% url 'item_detail' item.slug %}" class="text-decoration-none text-dark hover-primary">{{ item.name }}</a>
+                    </h5>
+
+                    <!-- Ratings & Stock Bar -->
+                    <div class="d-flex align-items-center justify-content-between mb-2 small">
+                        <div class="d-flex align-items-center gap-1 star-rating">
+                            <i class="bi bi-star-fill text-warning"></i>
+                            <span class="fw-bold text-dark">{{ item.average_rating|default:"4.5" }}</span>
+                            <span class="text-muted">({{ item.review_count|default:"1" }})</span>
+                        </div>
+
+                        {% if item.is_low_stock %}
+                            <span class="badge bg-danger-subtle text-danger fw-semibold" style="font-size: 0.7rem;">Only {{ item.stock_quantity }} left!</span>
+                        {% elif item.stock_quantity > 0 %}
+                            <span class="badge bg-success-subtle text-success" style="font-size: 0.7rem;">In Stock ({{ item.stock_quantity }})</span>
+                        {% endif %}
+                    </div>
+
+                    <p class="text-muted small mb-3 flex-grow-1" style="display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 0.82rem;">
+                        {{ item.description }}
+                    </p>
+
+                    <div class="d-flex align-items-center justify-content-between pt-2 border-top">
+                        <div class="food-card-price">₹{{ item.price }}</div>
+
+                        {% if not item.is_out_of_stock %}
+                        <form action="{% url 'add_to_cart' item.id %}" method="POST" class="ajax-add-to-cart m-0">
+                            {% csrf_token %}
+                            <input type="hidden" name="quantity" value="1">
+                            <button type="submit" class="btn btn-sm btn-primary d-flex align-items-center gap-1 px-3">
+                                <i class="bi bi-plus-lg"></i> Add
+                            </button>
+                        </form>
+                        {% else %}
+                        <button class="btn btn-sm btn-secondary" disabled>Unavailable</button>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12 text-center py-5">
+            <div class="py-5 bg-white rounded-4 border">
+                <i class="bi bi-search display-3 text-muted mb-3 d-block"></i>
+                <h4 class="fw-bold">No Menu Items Found</h4>
+                <p class="text-muted">Try clearing your budget, category, or dietary filters.</p>
+                <a href="{% url 'menu' %}" class="btn btn-primary btn-sm">Reset Menu Filters</a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

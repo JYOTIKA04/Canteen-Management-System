@@ -1,0 +1,145 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Your Food Cart - Campus Canteen Pre-Order{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex align-items-center justify-content-between mb-4">
+        <div>
+            <h1 class="h3 fw-bold mb-1">Your Order Cart</h1>
+            <p class="text-muted small mb-0">Review your selected dishes before setting your pickup schedule</p>
+        </div>
+        <a href="{% url 'menu' %}" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-arrow-left me-1"></i> Add More Items
+        </a>
+    </div>
+
+    {% if cart_items %}
+    <div class="row g-4">
+        <!-- Cart Items List -->
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-3">
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead class="table-light small text-uppercase">
+                            <tr>
+                                <th style="min-width: 250px;">Item Details</th>
+                                <th class="text-center">Price</th>
+                                <th class="text-center">Quantity</th>
+                                <th class="text-end pe-4">Subtotal</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in cart_items %}
+                            <tr class="cart-item-card">
+                                <td>
+                                    <div class="d-flex align-items-center gap-3">
+                                        <img src="{{ item.menu_item.get_photo }}" alt="{{ item.menu_item.name }}" class="rounded-3 object-fit-cover" style="width: 60px; height: 60px;">
+                                        <div>
+                                            <div class="d-flex align-items-center gap-2">
+                                                <div class="dietary-indicator {{ item.menu_item.dietary_type|lower }}" style="width: 14px; height: 14px;"></div>
+                                                <h6 class="mb-0 fw-bold">{{ item.menu_item.name }}</h6>
+                                            </div>
+                                            {% if item.special_notes %}
+                                            <small class="text-muted d-block mt-1">
+                                                <i class="bi bi-chat-left-dots text-primary me-1"></i> Note: "{{ item.special_notes }}"
+                                            </small>
+                                            {% endif %}
+                                            <small class="text-muted"><i class="bi bi-clock me-1"></i> ~{{ item.menu_item.prep_time }} mins</small>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="text-center fw-semibold">₹{{ item.menu_item.price }}</td>
+                                <td class="text-center">
+                                    <form action="{% url 'update_cart_item' item.id %}" method="POST" class="d-inline-flex align-items-center gap-1 border rounded-pill p-1 bg-light">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="action" value="">
+                                        <button type="button" class="btn btn-sm btn-light rounded-circle p-0 cart-qty-btn" data-action="decrement" style="width: 26px; height: 26px; line-height: 1;">-</button>
+                                        <span class="px-2 fw-bold item-qty-display" style="min-width: 24px; text-align: center;">{{ item.quantity }}</span>
+                                        <button type="button" class="btn btn-sm btn-light rounded-circle p-0 cart-qty-btn" data-action="increment" style="width: 26px; height: 26px; line-height: 1;">+</button>
+                                    </form>
+                                </td>
+                                <td class="text-end pe-4 fw-bold text-dark item-subtotal-display">₹{{ item.subtotal }}</td>
+                                <td class="text-end">
+                                    <form action="{% url 'update_cart_item' item.id %}" method="POST" class="d-inline">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="action" value="remove">
+                                        <button type="submit" class="btn btn-link text-danger p-0" title="Remove item">
+                                            <i class="bi bi-trash3"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Estimated Prep Banner -->
+            <div class="card border-0 bg-primary-subtle text-primary p-3 rounded-4 d-flex flex-row align-items-center gap-3">
+                <i class="bi bi-stopwatch-fill fs-2"></i>
+                <div>
+                    <h6 class="fw-bold mb-1">Estimated Kitchen Preparation Time: ~{{ max_prep_time }} minutes</h6>
+                    <small class="text-primary-emphasis">Our chefs begin cooking fresh once your scheduled slot arrives. You can choose when to pick it up on the next step.</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- Order Summary Column -->
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm rounded-4 p-4">
+                <h5 class="fw-bold mb-3">Order Summary</h5>
+
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="text-muted">Items Subtotal:</span>
+                    <span class="fw-semibold" id="cartSubtotal">₹{{ subtotal }}</span>
+                </div>
+
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="text-muted">Subsidized Campus Tax:</span>
+                    <span class="text-success fw-semibold">₹{{ tax_amount }} (0%)</span>
+                </div>
+
+                <div class="d-flex justify-content-between mb-3">
+                    <span class="text-muted">Express Pickup Service:</span>
+                    <span class="badge bg-success-subtle text-success">FREE</span>
+                </div>
+
+                <hr>
+
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <span class="h5 fw-bold mb-0">Total Amount:</span>
+                    <span class="h4 fw-bold text-primary mb-0" id="cartTotal">₹{{ total_amount }}</span>
+                </div>
+
+                <a href="{% url 'checkout' %}" class="btn btn-primary btn-lg w-100 py-3 shadow-sm d-flex align-items-center justify-content-center gap-2">
+                    <span>Proceed to Pickup & Pay</span>
+                    <i class="bi bi-arrow-right"></i>
+                </a>
+
+                <div class="text-center mt-3 text-muted small">
+                    <i class="bi bi-shield-check text-success me-1"></i> Fast, contactless student pre-ordering
+                </div>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <!-- Empty Cart -->
+    <div class="text-center py-5">
+        <div class="card border-0 shadow-sm rounded-4 p-5 max-w-md mx-auto" style="max-width: 500px;">
+            <div class="rounded-circle bg-light text-muted mx-auto mb-3 d-flex align-items-center justify-content-center" style="width: 80px; height: 80px; font-size: 2.2rem;">
+                <i class="bi bi-cart-x"></i>
+            </div>
+            <h4 class="fw-bold">Your Cart is Empty</h4>
+            <p class="text-muted small mb-4">Looks like you haven't added any appetizing dishes to your tray yet.</p>
+            <a href="{% url 'menu' %}" class="btn btn-primary px-4 py-2">
+                <i class="bi bi-book-half me-2"></i> Explore Campus Menu
+            </a>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

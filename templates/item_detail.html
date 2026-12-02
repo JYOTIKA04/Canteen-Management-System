@@ -1,0 +1,245 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ item.name }} - Campus Canteen Pre-Order{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a href="{% url 'home' %}" class="text-decoration-none">Home</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'menu' %}" class="text-decoration-none">Menu</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'menu' %}?category={{ item.category.slug }}" class="text-decoration-none">{{ item.category.name }}</a></li>
+            <li class="breadcrumb-item active" aria-current="page">{{ item.name }}</li>
+        </ol>
+    </nav>
+
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-5">
+        <div class="row g-0">
+            <!-- Left: Image -->
+            <div class="col-lg-6 position-relative bg-light">
+                <img src="{{ item.get_photo }}" alt="{{ item.name }}" class="w-100 h-100 object-fit-cover" style="min-height: 380px; max-height: 480px;">
+                
+                <div class="position-absolute top-0 start-0 m-3">
+                    <span class="badge bg-dark bg-opacity-75 backdrop-blur px-3 py-2 rounded-pill">
+                        <i class="bi bi-clock me-1 text-warning"></i> Ready in ~{{ item.prep_time }} mins
+                    </span>
+                </div>
+
+                <!-- Favourite Button on Detail Page -->
+                {% if user.is_authenticated %}
+                <div class="position-absolute top-0 end-0 m-3">
+                    <button class="btn btn-light rounded-circle shadow-sm ajax-fav-btn p-2 {% if item.id in user_favorite_ids %}text-danger{% else %}text-muted{% endif %}" 
+                            data-item-id="{{ item.id }}" 
+                            data-url="{% url 'toggle_favorite' item.id %}" 
+                            title="Save to Favourites" style="width: 44px; height: 44px;">
+                        <i class="bi {% if item.id in user_favorite_ids %}bi-heart-fill fs-5 text-danger{% else %}bi-heart fs-5{% endif %}"></i>
+                    </button>
+                </div>
+                {% endif %}
+
+                {% if item.is_out_of_stock %}
+                <div class="out-of-stock-overlay fs-4">Item Out of Stock</div>
+                {% endif %}
+            </div>
+
+            <!-- Right: Details & Order Form -->
+            <div class="col-lg-6 p-4 p-md-5 d-flex flex-column justify-content-between">
+                <div>
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                        <div class="dietary-indicator {{ item.dietary_type|lower }}"></div>
+                        <span class="badge bg-light text-dark border">{{ item.get_dietary_type_display }}</span>
+                        <a href="{% url 'menu' %}?category={{ item.category.slug }}" class="badge bg-primary-subtle text-primary text-decoration-none">
+                            {{ item.category.name }}
+                        </a>
+                        {% if item.calories %}
+                        <span class="badge bg-secondary-subtle text-secondary">
+                            <i class="bi bi-fire text-danger"></i> {{ item.calories }} kcal
+                        </span>
+                        {% endif %}
+                    </div>
+
+                    <h1 class="h2 fw-bold text-dark mb-1">{{ item.name }}</h1>
+
+                    <!-- Ratings Summary -->
+                    <div class="d-flex align-items-center gap-2 mb-3">
+                        <div class="star-rating">
+                            <i class="bi bi-star-fill text-warning"></i>
+                            <span class="fw-bold fs-6 text-dark ms-1">{{ item.average_rating|default:"5.0" }}</span>
+                        </div>
+                        <span class="text-muted small">({{ item.review_count }} student review{{ item.review_count|pluralize }})</span>
+                        <a href="#reviewsSection" class="small text-primary text-decoration-none ms-2">Read reviews</a>
+                    </div>
+
+                    <div class="display-6 fw-bold text-primary mb-3">₹{{ item.price }}</div>
+
+                    <p class="text-muted mb-4 lead" style="font-size: 1rem;">
+                        {{ item.description }}
+                    </p>
+
+                    <div class="p-3 bg-light rounded-3 mb-4 border">
+                        <div class="row g-2 text-center small text-muted">
+                            <div class="col-4 border-end">
+                                <div class="fw-bold text-dark"><i class="bi bi-box-seam text-primary"></i> {{ item.stock_quantity }} portions</div>
+                                <div>Kitchen Stock</div>
+                            </div>
+                            <div class="col-4 border-end">
+                                <div class="fw-bold text-dark"><i class="bi bi-stopwatch text-warning"></i> ~{{ item.prep_time }} mins</div>
+                                <div>Cooking Time</div>
+                            </div>
+                            <div class="col-4">
+                                <div class="fw-bold text-dark">
+                                    {% if item.is_low_stock %}
+                                        <span class="text-danger fw-bold"><i class="bi bi-exclamation-circle-fill"></i> Low Stock</span>
+                                    {% elif not item.is_out_of_stock %}
+                                        <span class="text-success"><i class="bi bi-check-circle-fill"></i> In Stock</span>
+                                    {% else %}
+                                        <span class="text-danger"><i class="bi bi-x-circle-fill"></i> Sold Out</span>
+                                    {% endif %}
+                                </div>
+                                <div>Status</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Add to Cart Form -->
+                {% if not item.is_out_of_stock %}
+                <form action="{% url 'add_to_cart' item.id %}" method="POST" class="ajax-add-to-cart">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{% url 'cart' %}">
+
+                    <div class="mb-3">
+                        <label for="special_notes" class="form-label small fw-semibold text-muted">Special Instructions / Customization (Optional):</label>
+                        <input type="text" id="special_notes" name="special_notes" class="form-control" placeholder="e.g. Extra spicy, less sugar, no onions">
+                    </div>
+
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="input-group" style="width: 130px;">
+                            <button type="button" class="btn btn-outline-secondary" onclick="let q=document.getElementById('itemQty'); if(q.value>1) q.value--;">-</button>
+                            <input type="number" id="itemQty" name="quantity" class="form-control text-center fw-bold" value="1" min="1" max="{{ item.stock_quantity }}">
+                            <button type="button" class="btn btn-outline-secondary" onclick="let q=document.getElementById('itemQty'); if(q.value < {{ item.stock_quantity }}) q.value++;">+</button>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary btn-lg flex-grow-1 shadow-sm d-flex align-items-center justify-content-center gap-2">
+                            <i class="bi bi-bag-plus"></i> Add to Cart
+                        </button>
+                    </div>
+                </form>
+                {% else %}
+                <div class="alert alert-warning mb-0" role="alert">
+                    <i class="bi bi-exclamation-triangle-fill me-2"></i> This item is currently sold out in the kitchen. Please check back later.
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Student Reviews & Ratings Section -->
+    <div class="row g-4 mb-5" id="reviewsSection">
+        <div class="col-lg-7">
+            <div class="card border-0 shadow-sm rounded-4 p-4 bg-white h-100">
+                <div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2">
+                    <h5 class="fw-bold mb-0">Student Reviews ({{ item.review_count }})</h5>
+                    <div class="d-flex align-items-center gap-1">
+                        <span class="fs-4 fw-bold text-dark">{{ item.average_rating|default:"5.0" }}</span>
+                        <div class="star-rating">
+                            <i class="bi bi-star-fill text-warning"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="vstack gap-3" style="max-height: 400px; overflow-y: auto;">
+                    {% for rev in reviews %}
+                    <div class="p-3 bg-light rounded-3">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="fw-bold text-dark">{{ rev.user.get_full_name|default:rev.user.username }}</span>
+                            <div class="star-rating">
+                                {% for i in "12345" %}
+                                    {% if forloop.counter <= rev.rating %}
+                                        <i class="bi bi-star-fill text-warning"></i>
+                                    {% else %}
+                                        <i class="bi bi-star text-muted"></i>
+                                    {% endif %}
+                                {% endfor %}
+                            </div>
+                        </div>
+                        <p class="small text-muted mb-1">{{ rev.comment|default:"Great taste and fresh preparation!" }}</p>
+                        <small class="text-secondary" style="font-size: 0.72rem;">{{ rev.created_at|date:"d M Y" }}</small>
+                    </div>
+                    {% empty %}
+                    <div class="text-center py-4 text-muted">
+                        <i class="bi bi-chat-heart display-5 d-block text-warning mb-2"></i>
+                        <p class="mb-0">No reviews yet. Be the first student to review this dish!</p>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Write a Review Form -->
+        <div class="col-lg-5">
+            <div class="card border-0 shadow-sm rounded-4 p-4 bg-white h-100">
+                <h5 class="fw-bold mb-3 d-flex align-items-center gap-2">
+                    <i class="bi bi-pencil-square text-primary"></i> Rate This Dish
+                </h5>
+
+                {% if user.is_authenticated %}
+                <form action="{% url 'add_review' item.id %}" method="POST">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Your Rating *</label>
+                        {{ review_form.rating }}
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Feedback / Comments</label>
+                        {{ review_form.comment }}
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100 fw-semibold">
+                        <i class="bi bi-send me-1"></i> Submit Review
+                    </button>
+                </form>
+                {% else %}
+                <div class="text-center py-4 text-muted">
+                    <p class="small">Please log in to submit your rating and review.</p>
+                    <a href="{% url 'login' %}?next={{ request.path }}" class="btn btn-sm btn-outline-primary">Log In to Review</a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Related Category Items -->
+    {% if related_items %}
+    <div class="mt-4">
+        <h4 class="fw-bold mb-3">More from {{ item.category.name }}</h4>
+        <div class="row g-4">
+            {% for r in related_items %}
+            <div class="col-6 col-md-3">
+                <div class="food-card">
+                    <div class="food-card-img-wrap" style="height: 140px;">
+                        <img src="{{ r.get_photo }}" alt="{{ r.name }}" class="food-card-img" loading="lazy">
+                        <div class="dietary-tag">
+                            <div class="dietary-indicator {{ r.dietary_type|lower }}"></div>
+                        </div>
+                    </div>
+                    <div class="food-card-body p-3">
+                        <h6 class="fw-bold mb-1 text-truncate">
+                            <a href="{% url 'item_detail' r.slug %}" class="text-decoration-none text-dark">{{ r.name }}</a>
+                        </h6>
+                        <div class="d-flex justify-content-between align-items-center mt-2">
+                            <span class="fw-bold text-primary">₹{{ r.price }}</span>
+                            <a href="{% url 'item_detail' r.slug %}" class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size: 0.78rem;">View</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

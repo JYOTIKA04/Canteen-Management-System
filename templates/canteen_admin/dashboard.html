@@ -1,0 +1,383 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Kitchen Display System (KDS) - Canteen Admin{% endblock %}
+
+{% block content %}
+<div class="bg-dark text-white py-3 border-bottom border-secondary mb-4">
+    <div class="container d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+            <div class="d-flex align-items-center gap-2">
+                <span class="badge bg-warning text-dark fw-bold">STAFF PORTAL</span>
+                <h1 class="h4 fw-bold mb-0">Kitchen Live Display System (KDS)</h1>
+            </div>
+            <small class="text-secondary-subtle">Real-time incoming orders, preparation queue, and counter callouts</small>
+        </div>
+
+        <!-- Staff Sub-navigation Bar -->
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <a href="{% url 'canteen_dashboard' %}" class="btn btn-sm btn-primary active">
+                <i class="bi bi-kanban me-1"></i> Live Orders
+            </a>
+            <a href="{% url 'canteen_qr_scanner' %}" class="btn btn-sm btn-warning text-dark fw-bold">
+                <i class="bi bi-qr-code-scan me-1"></i> Counter QR Scanner
+            </a>
+            <a href="{% url 'canteen_menu_manage' %}" class="btn btn-sm btn-outline-light">
+                <i class="bi bi-card-checklist me-1"></i> Menu & Stock
+            </a>
+            <a href="{% url 'canteen_categories' %}" class="btn btn-sm btn-outline-light">
+                <i class="bi bi-tags me-1"></i> Categories
+            </a>
+            <a href="{% url 'canteen_analytics' %}" class="btn btn-sm btn-outline-light">
+                <i class="bi bi-graph-up me-1"></i> Analytics
+            </a>
+            <a href="{% url 'canteen_settings' %}" class="btn btn-sm btn-outline-light">
+                <i class="bi bi-gear me-1"></i> Settings
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="container pb-5">
+    <!-- Low Stock Alert Banner -->
+    {% if low_stock_items %}
+    <div class="alert alert-warning border-2 border-warning shadow-sm rounded-4 mb-4 p-3 d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <div class="d-flex align-items-center gap-3">
+            <div class="bg-warning text-dark rounded-circle p-2 d-flex">
+                <i class="bi bi-exclamation-triangle-fill fs-4"></i>
+            </div>
+            <div>
+                <h6 class="fw-bold mb-1 text-dark">Low-Stock Alert: {{ low_stock_items|length }} dish(es) running low in kitchen inventory!</h6>
+                <div class="small text-muted">
+                    {% for item in low_stock_items|slice:":4" %}
+                        <span class="badge {% if item.stock_quantity == 0 %}bg-danger{% else %}bg-dark text-white{% endif %} me-1">
+                            {{ item.name }}: {{ item.stock_quantity }} left
+                        </span>
+                    {% endfor %}
+                    {% if low_stock_items|length > 4 %}
+                        <span class="badge bg-secondary">+{{ low_stock_items|length|add:"-4" }} more</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <a href="{% url 'canteen_menu_manage' %}?stock=low" class="btn btn-sm btn-dark fw-semibold">
+            <i class="bi bi-plus-circle me-1"></i> Restock Dishes
+        </a>
+    </div>
+    {% endif %}
+
+    <!-- Top Stats Row -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-lg-3">
+            <div class="stat-card">
+                <div class="stat-icon bg-primary-subtle text-primary">
+                    <i class="bi bi-currency-rupee"></i>
+                </div>
+                <div>
+                    <h4 class="fw-bold mb-0">₹{{ today_revenue }}</h4>
+                    <small class="text-muted">Today's Revenue</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="stat-card">
+                <div class="stat-icon bg-info-subtle text-info">
+                    <i class="bi bi-receipt-cutoff"></i>
+                </div>
+                <div>
+                    <h4 class="fw-bold mb-0">{{ today_count }}</h4>
+                    <small class="text-muted">Total Orders Today</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="stat-card">
+                <div class="stat-icon bg-warning-subtle text-warning">
+                    <i class="bi bi-fire"></i>
+                </div>
+                <div>
+                    <h4 class="fw-bold mb-0">{{ active_in_kitchen }}</h4>
+                    <small class="text-muted">Cooking in Kitchen</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="stat-card">
+                <div class="stat-icon bg-success-subtle text-success">
+                    <i class="bi bi-bell-fill"></i>
+                </div>
+                <div>
+                    <h4 class="fw-bold mb-0">{{ ready_count }}</h4>
+                    <small class="text-muted">Ready for Pickup</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Controls Row: Search & Auto-Refresh Toggle -->
+    <div class="card border-0 shadow-sm rounded-4 p-3 mb-4 bg-white">
+        <div class="row align-items-center g-3">
+            <!-- Search -->
+            <div class="col-md-5">
+                <form method="GET" action="{% url 'canteen_dashboard' %}" class="d-flex">
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-end-0"><i class="bi bi-search text-muted"></i></span>
+                        <input type="text" name="q" value="{{ search_query }}" class="form-control bg-light border-start-0" placeholder="Search token (e.g. T-101) or student roll...">
+                        <button type="submit" class="btn btn-secondary">Search</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Status Tabs -->
+            <div class="col-md-5 d-flex gap-1 overflow-x-auto">
+                <a href="{% url 'canteen_dashboard' %}?status=ACTIVE" class="btn btn-sm {% if status_filter == 'ACTIVE' %}btn-primary{% else %}btn-outline-secondary{% endif %} text-nowrap">
+                    Active Queue
+                </a>
+                <a href="{% url 'canteen_dashboard' %}?status=READY" class="btn btn-sm {% if status_filter == 'READY' %}btn-success{% else %}btn-outline-secondary{% endif %} text-nowrap">
+                    Ready ({{ ready_count }})
+                </a>
+                <a href="{% url 'canteen_dashboard' %}?status=COMPLETED" class="btn btn-sm {% if status_filter == 'COMPLETED' %}btn-dark{% else %}btn-outline-secondary{% endif %} text-nowrap">
+                    Completed
+                </a>
+                <a href="{% url 'canteen_dashboard' %}?status=ALL" class="btn btn-sm {% if status_filter == 'ALL' %}btn-dark{% else %}btn-outline-secondary{% endif %} text-nowrap">
+                    All Orders
+                </a>
+            </div>
+
+            <!-- Auto-refresh switch -->
+            <div class="col-md-2 d-flex justify-content-md-end align-items-center gap-2">
+                <div class="form-check form-switch mb-0">
+                    <input class="form-check-input" type="checkbox" role="switch" id="kdsAutoRefresh" checked>
+                    <label class="form-check-label small fw-semibold text-muted" for="kdsAutoRefresh">Auto 15s</label>
+                </div>
+                <button onclick="location.reload()" class="btn btn-sm btn-outline-secondary p-1 px-2" title="Manual Refresh">
+                    <i class="bi bi-arrow-clockwise"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Kanban KDS Columns -->
+    <div class="row g-4 mb-4">
+        <!-- Column 1: Placed & Confirmed -->
+        <div class="col-lg-4">
+            <div class="kds-column">
+                <div class="kds-header">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="badge bg-primary rounded-pill">{{ placed_orders.count|add:confirmed_orders.count }}</span>
+                        <h6 class="fw-bold mb-0 text-dark">1. New Incoming & Accepted</h6>
+                    </div>
+                </div>
+
+                <div class="kds-cards-container">
+                    {% for order in placed_orders %}
+                    <div class="kds-card status-placed">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <div>
+                                <span class="h4 fw-bold text-primary font-heading mb-0">{{ order.order_token }}</span>
+                                <span class="badge bg-primary ms-1">NEW</span>
+                            </div>
+                            <small class="text-muted">{{ order.created_at|timesince }} ago</small>
+                        </div>
+
+                        <div class="small fw-semibold text-dark">{{ order.user.get_full_name|default:order.user.username }}</div>
+                        <div class="small text-muted mb-2">Roll: {{ order.user.profile.student_id|default:"N/A" }} • Slot: <strong class="text-dark">{{ order.pickup_time }}</strong></div>
+
+                        <!-- Dishes -->
+                        <div class="bg-light p-2 rounded-2 mb-3 small">
+                            <ul class="list-unstyled mb-0">
+                                {% for item in order.items.all %}
+                                <li class="fw-bold text-dark">• {{ item.quantity }}x {{ item.item_name }}</li>
+                                {% if item.special_notes %}
+                                <li class="text-primary ps-3" style="font-size: 0.75rem;">↳ Note: {{ item.special_notes }}</li>
+                                {% endif %}
+                                {% endfor %}
+                            </ul>
+                        </div>
+
+                        {% if order.special_instructions %}
+                        <div class="alert alert-warning py-1 px-2 small mb-2" style="font-size: 0.75rem;">
+                            <strong>Note:</strong> {{ order.special_instructions }}
+                        </div>
+                        {% endif %}
+
+                        <!-- Action Button -->
+                        <div class="d-flex gap-2">
+                            <form action="{% url 'canteen_update_status' order.order_number %}" method="POST" class="flex-grow-1">
+                                {% csrf_token %}
+                                <input type="hidden" name="new_status" value="PREPARING">
+                                <button type="submit" class="btn btn-sm btn-warning w-100 fw-bold">
+                                    <i class="bi bi-fire me-1"></i> Accept & Start Prep
+                                </button>
+                            </form>
+                            <a href="{% url 'order_detail' order.order_number %}" class="btn btn-sm btn-outline-secondary" title="View details">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                        </div>
+                    </div>
+                    {% empty %}
+                        {% if not confirmed_orders %}
+                        <div class="text-center py-5 text-muted small">No new incoming orders right now</div>
+                        {% endif %}
+                    {% endfor %}
+
+                    {% for order in confirmed_orders %}
+                    <div class="kds-card status-confirmed">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <span class="h4 fw-bold text-info font-heading mb-0">{{ order.order_token }}</span>
+                            <span class="badge bg-info text-dark">Confirmed</span>
+                        </div>
+                        <div class="small fw-semibold text-dark">{{ order.user.get_full_name|default:order.user.username }}</div>
+                        <div class="small text-muted mb-2">Slot: <strong>{{ order.pickup_time }}</strong></div>
+                        <div class="bg-light p-2 rounded-2 mb-3 small">
+                            <ul class="list-unstyled mb-0">
+                                {% for item in order.items.all %}
+                                <li class="fw-bold text-dark">• {{ item.quantity }}x {{ item.item_name }}</li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                        <form action="{% url 'canteen_update_status' order.order_number %}" method="POST">
+                            {% csrf_token %}
+                            <input type="hidden" name="new_status" value="PREPARING">
+                            <button type="submit" class="btn btn-sm btn-warning w-100 fw-bold">
+                                <i class="bi bi-fire me-1"></i> Start Cooking
+                            </button>
+                        </form>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Column 2: In Kitchen Preparing -->
+        <div class="col-lg-4">
+            <div class="kds-column">
+                <div class="kds-header">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="badge bg-warning text-dark rounded-pill">{{ preparing_orders.count }}</span>
+                        <h6 class="fw-bold mb-0 text-dark">2. In Kitchen (Cooking)</h6>
+                    </div>
+                </div>
+
+                <div class="kds-cards-container">
+                    {% for order in preparing_orders %}
+                    <div class="kds-card status-preparing">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <div>
+                                <span class="h4 fw-bold text-warning font-heading mb-0">{{ order.order_token }}</span>
+                                <span class="badge bg-warning text-dark ms-1"><i class="bi bi-fire"></i> Cooking</span>
+                            </div>
+                            <small class="text-muted">{{ order.created_at|timesince }}</small>
+                        </div>
+
+                        <div class="small fw-semibold text-dark">{{ order.user.get_full_name|default:order.user.username }}</div>
+                        <div class="small text-muted mb-2">Pickup Slot: <strong class="text-primary">{{ order.pickup_time }}</strong></div>
+
+                        <div class="bg-light p-2 rounded-2 mb-3 small">
+                            <ul class="list-unstyled mb-0">
+                                {% for item in order.items.all %}
+                                <li class="fw-bold text-dark">• {{ item.quantity }}x {{ item.item_name }}</li>
+                                {% if item.special_notes %}
+                                <li class="text-danger ps-3" style="font-size: 0.75rem;">↳ Note: {{ item.special_notes }}</li>
+                                {% endif %}
+                                {% endfor %}
+                            </ul>
+                        </div>
+
+                        <form action="{% url 'canteen_update_status' order.order_number %}" method="POST">
+                            {% csrf_token %}
+                            <input type="hidden" name="new_status" value="READY">
+                            <button type="submit" class="btn btn-sm btn-success w-100 fw-bold py-2">
+                                <i class="bi bi-bell-fill me-1"></i> Mark Ready at Counter
+                            </button>
+                        </form>
+                    </div>
+                    {% empty %}
+                    <div class="text-center py-5 text-muted small">No items currently on stoves / prep tables</div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Column 3: Ready for Counter Pickup -->
+        <div class="col-lg-4">
+            <div class="kds-column">
+                <div class="kds-header">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="badge bg-success rounded-pill">{{ ready_orders.count }}</span>
+                        <h6 class="fw-bold mb-0 text-dark">3. Ready for Counter Callout</h6>
+                    </div>
+                </div>
+
+                <div class="kds-cards-container">
+                    {% for order in ready_orders %}
+                    <div class="kds-card status-ready">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <div>
+                                <span class="h3 fw-extrabold text-success font-heading mb-0">{{ order.order_token }}</span>
+                                <span class="badge bg-success ms-1">READY</span>
+                            </div>
+                            <span class="badge {% if order.payment_status == 'PAID' %}bg-success{% else %}bg-warning text-dark{% endif %}">
+                                {{ order.get_payment_method_display }}: {{ order.payment_status }}
+                            </span>
+                        </div>
+
+                        <div class="small fw-semibold text-dark">{{ order.user.get_full_name|default:order.user.username }} ({{ order.user.profile.student_id }})</div>
+                        <div class="small text-muted mb-2">Total: <strong class="text-dark">₹{{ order.total_amount }}</strong></div>
+
+                        <div class="bg-light p-2 rounded-2 mb-3 small">
+                            <ul class="list-unstyled mb-0">
+                                {% for item in order.items.all %}
+                                <li class="text-muted">• {{ item.quantity }}x {{ item.item_name }}</li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+
+                        <div class="d-flex gap-2">
+                            <button type="button" class="btn btn-sm btn-outline-info text-nowrap" onclick="window.playCounterChime(); window.announceToken('{{ order.order_token }}', 'Counter 1'); window.showToast('📢 Announcing Token {{ order.order_token }} aloud...', 'info');" title="Announce token aloud">
+                                <i class="bi bi-megaphone-fill"></i> Call
+                            </button>
+                            <form action="{% url 'canteen_update_status' order.order_number %}" method="POST" class="flex-grow-1">
+                                {% csrf_token %}
+                                <input type="hidden" name="new_status" value="COMPLETED">
+                                <button type="submit" class="btn btn-sm btn-dark w-100 fw-bold py-2">
+                                    <i class="bi bi-check2-circle me-1"></i> Complete Handover
+                                </button>
+                            </form>
+                            <a href="{% url 'canteen_qr_scanner' %}" class="btn btn-sm btn-outline-warning" title="Open QR Scanner">
+                                <i class="bi bi-qr-code-scan"></i>
+                            </a>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <div class="text-center py-5 text-muted small">No orders currently waiting at counter</div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Popular Dishes Widget on Dashboard -->
+    {% if top_popular_items %}
+    <div class="card border-0 shadow-sm rounded-4 p-4 bg-white">
+        <h5 class="fw-bold mb-3 d-flex align-items-center gap-2">
+            <i class="bi bi-trophy-fill text-warning"></i> Most Popular Dishes Today
+        </h5>
+        <div class="row g-3">
+            {% for item in top_popular_items %}
+            <div class="col-md-4 col-sm-6">
+                <div class="p-3 bg-light rounded-3 d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="fw-bold text-dark">{{ item.item_name }}</div>
+                        <small class="text-muted">Total: ₹{{ item.total_rev }}</small>
+                    </div>
+                    <span class="badge bg-primary fs-6">{{ item.total_qty }} sold</span>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

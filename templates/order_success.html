@@ -1,0 +1,111 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Order Confirmed - Token #{{ order.order_token }}{% endblock %}
+
+{% block content %}
+<div class="container py-5 text-center">
+    <div class="max-w-md mx-auto" style="max-width: 650px;">
+        <!-- Success Badge -->
+        <div class="rounded-circle bg-success-subtle text-success mx-auto mb-3 d-flex align-items-center justify-content-center" style="width: 80px; height: 80px; font-size: 2.5rem;">
+            <i class="bi bi-check-lg"></i>
+        </div>
+
+        <h1 class="h2 fw-bold text-dark mb-1">Pre-Order Placed Successfully!</h1>
+        <p class="text-muted mb-4">Your order has been queued in the canteen kitchen. Keep your QR code ready for counter collection.</p>
+
+        <!-- Live Queue Tracking Widget -->
+        <div class="queue-card mb-4 text-start" id="liveQueueTracker" 
+             data-order-number="{{ order.order_number }}" 
+             data-queue-url="{% url 'order_live_queue_api' order.order_number %}">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="small fw-bold text-uppercase tracking-wide text-warning">
+                    <i class="bi bi-clock-history me-1"></i> Live Kitchen Queue
+                </span>
+                <span id="orderStatusBadge" class="badge bg-{{ order.badge_color }}">{{ order.get_status_display }}</span>
+            </div>
+
+            <div class="row g-3 text-center my-2">
+                <div class="col-6 border-end border-light border-opacity-25">
+                    <div class="queue-counter-badge" id="queueOrdersAhead">{{ queue_info.orders_ahead }}</div>
+                    <small class="text-light text-opacity-75">Orders Ahead of You</small>
+                </div>
+                <div class="col-6">
+                    <div class="queue-counter-badge" id="queueWaitTime">~{{ queue_info.estimated_wait_mins }} mins</div>
+                    <small class="text-light text-opacity-75">Estimated Wait Time</small>
+                </div>
+            </div>
+            <div class="small text-light text-opacity-75 text-center mt-2">
+                <i class="bi bi-broadcast text-warning me-1"></i> Live updates automatically as kitchen processes orders
+            </div>
+        </div>
+
+        <!-- Digital Pickup Token & Unique QR Slip Card -->
+        <div class="token-card mb-4 bg-white" id="printableReceipt">
+            <div class="d-flex justify-content-between align-items-center pb-2 mb-3 border-bottom">
+                <span class="small fw-bold text-muted text-uppercase">Express Food Counter Slip</span>
+                <span class="badge bg-{{ order.badge_color }} px-3 py-1">{{ order.get_status_display }}</span>
+            </div>
+
+            <small class="text-muted text-uppercase fw-semibold tracking-wider">Your Pickup Token</small>
+            <div class="token-number my-1">{{ order.order_token }}</div>
+
+            <!-- Unique Order QR Code Image -->
+            <div class="my-3 text-center">
+                <img src="{{ order.get_qr_code_base64 }}" alt="Order QR Code" class="qr-code-img">
+                <div class="small text-muted mt-2 fw-semibold">
+                    <i class="bi bi-qr-code-scan text-primary me-1"></i> Flash this QR Code at the Counter for Handover
+                </div>
+            </div>
+
+            <div class="p-3 bg-light rounded-3 my-3 text-start small">
+                <div class="d-flex justify-content-between mb-1">
+                    <span class="text-muted">Order Reference:</span>
+                    <span class="fw-semibold text-dark">{{ order.order_number }}</span>
+                </div>
+                <div class="d-flex justify-content-between mb-1">
+                    <span class="text-muted">Student:</span>
+                    <span class="fw-semibold text-dark">{{ order.user.get_full_name|default:order.user.username }} ({{ order.user.profile.student_id }})</span>
+                </div>
+                <div class="d-flex justify-content-between mb-1">
+                    <span class="text-muted">Booked Pickup Slot:</span>
+                    <span class="fw-bold text-primary">{{ order.pickup_time }}</span>
+                </div>
+                <div class="d-flex justify-content-between">
+                    <span class="text-muted">Payment:</span>
+                    <span class="fw-semibold">{{ order.get_payment_method_display }} ({{ order.get_payment_status_display }})</span>
+                </div>
+            </div>
+
+            <div class="text-start border-top pt-3 small">
+                <h6 class="fw-bold mb-2">Order Items (Total: ₹{{ order.total_amount }}):</h6>
+                <ul class="list-unstyled mb-0">
+                    {% for item in order.items.all %}
+                    <li class="d-flex justify-content-between text-muted mb-1">
+                        <span>{{ item.quantity }}x {{ item.item_name }}</span>
+                        <span>₹{{ item.subtotal }}</span>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+
+            <div class="mt-3 pt-2 border-top text-muted text-center" style="font-size: 0.75rem;">
+                <i class="bi bi-geo-alt-fill text-warning me-1"></i> Collect at Ground Floor Express Food Counter #1 or #2
+            </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="d-flex flex-wrap justify-content-center gap-3 no-print">
+            <a href="{% url 'order_detail' order.order_number %}" class="btn btn-primary btn-lg px-4 shadow-sm">
+                <i class="bi bi-broadcast me-2"></i> Track Live Progress
+            </a>
+            <button onclick="window.print()" class="btn btn-outline-secondary btn-lg px-4">
+                <i class="bi bi-printer me-2"></i> Print / Save Token & QR
+            </button>
+            <a href="{% url 'menu' %}" class="btn btn-light btn-lg px-4 border">
+                Order More
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

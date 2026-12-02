@@ -1,0 +1,246 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Sales, Popular Dishes & Stock Analytics - Canteen Admin{% endblock %}
+
+{% block content %}
+<div class="bg-dark text-white py-3 border-bottom border-secondary mb-4">
+    <div class="container d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+            <div class="d-flex align-items-center gap-2">
+                <span class="badge bg-warning text-dark fw-bold">STAFF PORTAL</span>
+                <h1 class="h4 fw-bold mb-0">Sales, Popular Dishes & Stock Analytics</h1>
+            </div>
+            <small class="text-secondary-subtle">Real-time performance metrics, popular canteen dishes, inventory status, and revenue</small>
+        </div>
+
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <a href="{% url 'canteen_dashboard' %}" class="btn btn-sm btn-outline-light">
+                <i class="bi bi-kanban me-1"></i> Live Orders
+            </a>
+            <a href="{% url 'canteen_qr_scanner' %}" class="btn btn-sm btn-outline-warning">
+                <i class="bi bi-qr-code-scan me-1"></i> QR Scanner
+            </a>
+            <a href="{% url 'canteen_menu_manage' %}" class="btn btn-sm btn-outline-light">
+                <i class="bi bi-card-checklist me-1"></i> Menu & Stock
+            </a>
+            <a href="{% url 'canteen_categories' %}" class="btn btn-sm btn-outline-light">
+                <i class="bi bi-tags me-1"></i> Categories
+            </a>
+            <a href="{% url 'canteen_analytics' %}" class="btn btn-sm btn-primary active">
+                <i class="bi bi-graph-up me-1"></i> Analytics
+            </a>
+            <a href="{% url 'canteen_settings' %}" class="btn btn-sm btn-outline-light">
+                <i class="bi bi-gear me-1"></i> Settings
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="container pb-5">
+    <!-- Stats Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3">
+            <div class="stat-card">
+                <div class="stat-icon bg-primary-subtle text-primary">
+                    <i class="bi bi-wallet2"></i>
+                </div>
+                <div>
+                    <h3 class="fw-bold mb-0 text-primary">₹{{ total_sales }}</h3>
+                    <small class="text-muted">Total Sales Volume</small>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-6 col-md-3">
+            <div class="stat-card">
+                <div class="stat-icon bg-info-subtle text-info">
+                    <i class="bi bi-receipt"></i>
+                </div>
+                <div>
+                    <h3 class="fw-bold mb-0">{{ total_orders }}</h3>
+                    <small class="text-muted">Lifetime Orders</small>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-6 col-md-3">
+            <div class="stat-card">
+                <div class="stat-icon bg-success-subtle text-success">
+                    <i class="bi bi-check2-circle"></i>
+                </div>
+                <div>
+                    <h3 class="fw-bold mb-0 text-success">{{ completed_orders }}</h3>
+                    <small class="text-muted">Handed Over / Completed</small>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-6 col-md-3">
+            <div class="stat-card">
+                <div class="stat-icon bg-danger-subtle text-danger">
+                    <i class="bi bi-exclamation-triangle"></i>
+                </div>
+                <div>
+                    <h3 class="fw-bold mb-0 text-danger">{{ low_stock_items|length }}</h3>
+                    <small class="text-muted">Low Stock Warnings</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <!-- Top Selling Dishes with Visual Bars -->
+        <div class="col-lg-7">
+            <div class="card border-0 shadow-sm rounded-4 p-4 bg-white h-100">
+                <h5 class="fw-bold mb-3 d-flex align-items-center gap-2">
+                    <i class="bi bi-trophy-fill text-warning"></i> Most Popular Dishes (By Quantity)
+                </h5>
+
+                <div class="vstack gap-3 mt-2">
+                    {% for item in top_items %}
+                    <div>
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="fw-bold text-dark">{{ item.item_name }}</span>
+                            <span class="small fw-bold text-primary">{{ item.total_quantity }} portions (₹{{ item.total_revenue }})</span>
+                        </div>
+                        <div class="progress" style="height: 10px; border-radius: 6px;">
+                            <div class="progress-bar bg-primary" role="progressbar" style="width: {{ item.percentage }}%;" aria-valuenow="{{ item.percentage }}" aria-valuemin="0" aria-valuemax="100"></div>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <div class="text-center py-4 text-muted">No sales records available yet.</div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Payment Breakdown -->
+        <div class="col-lg-5">
+            <div class="card border-0 shadow-sm rounded-4 p-4 bg-white h-100">
+                <h5 class="fw-bold mb-3 d-flex align-items-center gap-2">
+                    <i class="bi bi-pie-chart-fill text-primary"></i> Payment Modes
+                </h5>
+
+                <div class="vstack gap-3 mt-3">
+                    {% for p in payment_stats %}
+                    <div class="p-3 bg-light rounded-3 d-flex justify-content-between align-items-center">
+                        <div class="d-flex align-items-center gap-2">
+                            {% if p.payment_method == 'WALLET' %}
+                                <i class="bi bi-wallet2 text-success fs-4"></i>
+                                <div>
+                                    <div class="fw-bold">Campus Wallet</div>
+                                    <small class="text-muted">{{ p.count }} orders</small>
+                                </div>
+                            {% elif p.payment_method == 'UPI' %}
+                                <i class="bi bi-qr-code text-primary fs-4"></i>
+                                <div>
+                                    <div class="fw-bold">UPI / QR Scan</div>
+                                    <small class="text-muted">{{ p.count }} orders</small>
+                                </div>
+                            {% else %}
+                                <i class="bi bi-cash-stack text-warning fs-4"></i>
+                                <div>
+                                    <div class="fw-bold">Cash at Counter</div>
+                                    <small class="text-muted">{{ p.count }} orders</small>
+                                </div>
+                            {% endif %}
+                        </div>
+                        <div class="text-end">
+                            <span class="fw-bold fs-6 text-dark">₹{{ p.amount }}</span>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <div class="text-center py-4 text-muted">No transaction records yet.</div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Low Stock Inventory Alerts -->
+    {% if low_stock_items %}
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden bg-white mb-4">
+        <div class="p-4 border-bottom bg-warning-subtle text-dark d-flex justify-content-between align-items-center">
+            <h5 class="fw-bold mb-0"><i class="bi bi-exclamation-triangle-fill text-warning me-2"></i>Critical Low-Stock Inventory Alerts</h5>
+            <span class="badge bg-danger">{{ low_stock_items|length }} Needs Attention</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead class="table-light small text-uppercase">
+                    <tr>
+                        <th>Dish Name</th>
+                        <th>Category</th>
+                        <th>Current Portions</th>
+                        <th>Alert Threshold</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in low_stock_items %}
+                    <tr>
+                        <td class="fw-bold text-dark">{{ item.name }}</td>
+                        <td><span class="badge bg-light text-dark border">{{ item.category.name }}</span></td>
+                        <td>
+                            {% if item.stock_quantity == 0 %}
+                                <span class="badge bg-danger">0 Portions (Sold Out)</span>
+                            {% else %}
+                                <span class="badge bg-warning text-dark">{{ item.stock_quantity }} Portions</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-muted">≤ {{ item.low_stock_threshold }}</td>
+                        <td>
+                            <form action="{% url 'canteen_restock_item' item.id %}" method="POST" class="d-inline">
+                                {% csrf_token %}
+                                <input type="hidden" name="add_stock" value="25">
+                                <button type="submit" class="btn btn-sm btn-success">
+                                    <i class="bi bi-plus-lg me-1"></i> Quick Restock (+25)
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Recent Completed Orders -->
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden bg-white">
+        <div class="p-4 border-bottom">
+            <h5 class="fw-bold mb-0">Recent Completed Orders</h5>
+        </div>
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead class="table-light small text-uppercase">
+                    <tr>
+                        <th>Token</th>
+                        <th>Student</th>
+                        <th>Items Count</th>
+                        <th>Amount</th>
+                        <th>Payment</th>
+                        <th>Completed At</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for ord in recent_completed %}
+                    <tr>
+                        <td class="fw-bold text-primary">{{ ord.order_token }}</td>
+                        <td>{{ ord.user.get_full_name|default:ord.user.username }} ({{ ord.user.profile.student_id }})</td>
+                        <td>{{ ord.items.count }} items</td>
+                        <td class="fw-bold text-dark">₹{{ ord.total_amount }}</td>
+                        <td><span class="badge bg-light text-dark border">{{ ord.get_payment_method_display }}</span></td>
+                        <td class="small text-muted">{{ ord.updated_at|date:"d M, h:i A" }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="text-center py-4 text-muted">No completed orders yet.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,93 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}My Favourite Dishes - Campus Canteen{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 fw-bold mb-1"><i class="bi bi-heart-fill text-danger me-2"></i>My Favourites</h1>
+            <p class="text-muted small mb-0">Quickly re-order your favorite campus meals and beverages</p>
+        </div>
+        <a href="{% url 'menu' %}" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-grid me-1"></i> Browse Full Menu
+        </a>
+    </div>
+
+    {% if favorite_items %}
+    <div class="row g-4">
+        {% for item in favorite_items %}
+        <div class="col-12 col-sm-6 col-lg-4 col-xl-3">
+            <div class="food-card">
+                <div class="food-card-img-wrap">
+                    <img src="{{ item.get_photo }}" alt="{{ item.name }}" class="food-card-img" loading="lazy">
+                    <div class="dietary-tag">
+                        <div class="dietary-indicator {{ item.dietary_type|lower }}"></div>
+                    </div>
+
+                    <!-- Heart toggle -->
+                    <div class="fav-btn-wrap">
+                        <button class="fav-btn ajax-fav-btn is-fav" 
+                                data-item-id="{{ item.id }}" 
+                                data-url="{% url 'toggle_favorite' item.id %}" 
+                                title="Remove from favourites">
+                            <i class="bi bi-heart-fill text-danger"></i>
+                        </button>
+                    </div>
+
+                    {% if item.is_out_of_stock %}
+                    <div class="out-of-stock-overlay">Sold Out</div>
+                    {% endif %}
+                </div>
+
+                <div class="food-card-body">
+                    <small class="text-muted text-uppercase fw-semibold" style="font-size: 0.72rem;">{{ item.category.name }}</small>
+                    <h5 class="fw-bold mb-1 fs-6">
+                        <a href="{% url 'item_detail' item.slug %}" class="text-decoration-none text-dark hover-primary">{{ item.name }}</a>
+                    </h5>
+
+                    <div class="d-flex align-items-center justify-content-between mb-2 small">
+                        <div class="d-flex align-items-center gap-1 star-rating">
+                            <i class="bi bi-star-fill text-warning"></i>
+                            <span class="fw-bold text-dark">{{ item.average_rating|default:"4.8" }}</span>
+                        </div>
+                        <span class="text-muted"><i class="bi bi-clock me-1"></i> ~{{ item.prep_time }}m</span>
+                    </div>
+
+                    <div class="d-flex align-items-center justify-content-between pt-2 border-top mt-auto">
+                        <div class="food-card-price">₹{{ item.price }}</div>
+
+                        {% if not item.is_out_of_stock %}
+                        <form action="{% url 'add_to_cart' item.id %}" method="POST" class="ajax-add-to-cart m-0">
+                            {% csrf_token %}
+                            <input type="hidden" name="quantity" value="1">
+                            <button type="submit" class="btn btn-sm btn-primary px-3">
+                                <i class="bi bi-plus-lg"></i> Add
+                            </button>
+                        </form>
+                        {% else %}
+                        <button class="btn btn-sm btn-secondary" disabled>Unavailable</button>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="text-center py-5">
+        <div class="card border-0 shadow-sm rounded-4 p-5 max-w-md mx-auto" style="max-width: 480px;">
+            <div class="rounded-circle bg-light text-danger mx-auto mb-3 d-flex align-items-center justify-content-center" style="width: 75px; height: 75px; font-size: 2rem;">
+                <i class="bi bi-heart"></i>
+            </div>
+            <h4 class="fw-bold">No Favourites Saved Yet</h4>
+            <p class="text-muted small mb-4">Click the heart icon on any dish in the menu to save it here for fast 1-click re-ordering!</p>
+            <a href="{% url 'menu' %}" class="btn btn-primary px-4 py-2">
+                <i class="bi bi-compass me-2"></i> Explore Campus Dishes
+            </a>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

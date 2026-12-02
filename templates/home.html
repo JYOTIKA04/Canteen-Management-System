@@ -1,0 +1,387 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Campus Canteen Pre-Order Management System - Skip the Line!{% endblock %}
+
+{% block content %}
+<!-- Active Orders Floating Banner for Logged-in Students -->
+{% if active_orders %}
+<div class="bg-primary text-white py-2 shadow-sm">
+    <div class="container d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <div class="d-flex align-items-center gap-2">
+            <span class="spinner-grow spinner-grow-sm text-light" role="status"></span>
+            <strong>Active Order in Progress:</strong>
+            {% for ord in active_orders %}
+                <span class="badge bg-light text-primary fw-bold px-2 py-1">Token #{{ ord.order_token }} ({{ ord.get_status_display }})</span>
+            {% endfor %}
+        </div>
+        <a href="{% url 'order_detail' active_orders.0.order_number %}" class="btn btn-sm btn-light fw-bold text-primary">
+            <i class="bi bi-broadcast me-1"></i> Track Live Status
+        </a>
+    </div>
+</div>
+{% endif %}
+
+<!-- Hero Section with Ambient Cinematic Video & Interactive LED Board -->
+<section class="hero-video-section">
+    <!-- Ambient Looping Video Background -->
+    <video class="hero-video-bg" autoplay muted loop playsinline poster="https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=1600&auto=format&fit=crop&q=80">
+        <source src="https://assets.mixkit.co/videos/preview/mixkit-chef-cooking-food-in-a-pan-43093-large.mp4" type="video/mp4">
+        Your browser does not support HTML5 video.
+    </video>
+    <div class="hero-video-overlay"></div>
+
+    <!-- Floating Appetizing Food Particles -->
+    <div class="floating-food-item float-item-1" title="Fresh Hot Croissants">🥐</div>
+    <div class="floating-food-item float-item-2" title="Steaming Cappuccino">☕</div>
+    <div class="floating-food-item float-item-3" title="Crispy Loaded Burger">🍔</div>
+    <div class="floating-food-item float-item-4" title="Golden French Fries">🍟</div>
+
+    <div class="container position-relative" style="z-index: 4;">
+        <div class="row align-items-center g-4">
+            <div class="col-lg-7">
+                <div class="hero-pill mb-3">
+                    <i class="bi bi-lightning-charge-fill text-warning"></i>
+                    <span>Campus Express Pre-Order System</span>
+                    <span class="badge bg-danger ms-2 px-2 py-1"><i class="bi bi-record-fill me-1"></i> Live</span>
+                </div>
+                <h1 class="display-4 fw-extrabold text-white mb-3">
+                    Skip the Lunch Queue. <br>
+                    <span class="text-warning">Pre-Order Hot Meals.</span>
+                </h1>
+                <p class="lead text-light mb-4" style="opacity: 0.95; max-width: 580px;">
+                    Order from your lecture hall or hostel, book an exact 15-minute pickup interval, and flash your unique digital QR code at Express Counter #1.
+                </p>
+
+                <div class="d-flex flex-wrap gap-3 mb-4">
+                    <a href="{% url 'menu' %}" class="btn btn-primary btn-lg px-4 shadow">
+                        <i class="bi bi-cart3 me-2"></i> Order Food Now
+                    </a>
+                    {% if user.is_authenticated %}
+                        <a href="{% url 'order_history' %}" class="btn btn-outline-light btn-lg px-4">
+                            <i class="bi bi-receipt me-2"></i> My Orders
+                        </a>
+                    {% else %}
+                        <a href="{% url 'login' %}" class="btn btn-outline-light btn-lg px-4">
+                            <i class="bi bi-box-arrow-in-right me-2"></i> Student Login
+                        </a>
+                    {% endif %}
+                </div>
+
+                <!-- Trust Points -->
+                <div class="d-flex flex-wrap gap-4 text-light small pt-3 border-top border-light border-opacity-10">
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="bi bi-clock-history text-warning fs-5"></i>
+                        <span>Live Queue Tracking</span>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="bi bi-qr-code text-warning fs-5"></i>
+                        <span>Unique QR Handover</span>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="bi bi-wallet2 text-warning fs-5"></i>
+                        <span>Campus Card & UPI</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Interactive Digital LED Food Court Token Board -->
+            <div class="col-lg-5">
+                <div class="led-board-container">
+                    <div class="led-header">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="video-pulse"></span>
+                            <span class="fw-bold text-light small tracking-wide" style="font-family: 'Consolas', monospace; letter-spacing: 1.5px;">CANTEEN EXPRESS DISPLAY</span>
+                        </div>
+                        <span class="badge bg-dark text-warning border border-secondary small">COUNTER 1 & 2</span>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <!-- Ready for Collection Column -->
+                        <div class="col-6">
+                            <div class="p-2 rounded-3 bg-black bg-opacity-50 border border-success border-opacity-25 h-100">
+                                <div class="led-col-ready small fw-bold mb-2 text-uppercase d-flex align-items-center gap-1">
+                                    <i class="bi bi-check-circle-fill"></i> Ready for Pickup
+                                </div>
+                                <div class="d-flex flex-wrap gap-1">
+                                    {% for tok in ready_tokens %}
+                                        <span class="led-token-badge led-token-ready" title="Ready at Express Counter">{{ tok }}</span>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Cooking / In Kitchen Column -->
+                        <div class="col-6">
+                            <div class="p-2 rounded-3 bg-black bg-opacity-50 border border-warning border-opacity-25 h-100">
+                                <div class="led-col-prep small fw-bold mb-2 text-uppercase d-flex align-items-center gap-1">
+                                    <i class="bi bi-fire"></i> Now Cooking
+                                </div>
+                                <div class="d-flex flex-wrap gap-1">
+                                    {% for tok in prep_tokens %}
+                                        <span class="led-token-badge led-token-prep" title="Being prepared in kitchen">{{ tok }}</span>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Audio Chime & Demo Controls -->
+                    <div class="d-flex justify-content-between align-items-center pt-2 border-top border-secondary border-opacity-25">
+                        <button type="button" class="btn btn-sm btn-outline-warning text-nowrap py-1 px-2" style="font-size: 0.75rem;" onclick="window.playCounterChime(); window.showToast('🔔 Counter Chime Tone Played!', 'success');">
+                            <i class="bi bi-bell-fill me-1"></i> Sound Bell
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-info text-nowrap py-1 px-2" style="font-size: 0.75rem;" onclick="window.playCounterChime(); window.announceToken('T-104', 'Counter 1'); window.showToast('📢 Voice Calling: Token T-104', 'info');">
+                            <i class="bi bi-megaphone-fill me-1"></i> Voice Callout
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Budget-Friendly Quick Filter Banner -->
+<section class="py-4 bg-white border-bottom">
+    <div class="container">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+            <div>
+                <span class="text-primary fw-bold text-uppercase small tracking-wide"><i class="bi bi-tag-fill me-1"></i> Student Budget Picks</span>
+                <h4 class="fw-bold mb-0">Pocket-Friendly Meals</h4>
+            </div>
+
+            <div class="budget-pill-group">
+                <a href="{% url 'menu' %}?budget=30" class="budget-pill">
+                    <i class="bi bi-lightning-charge text-warning me-1"></i> Under ₹30 ({{ budget_30_count }})
+                </a>
+                <a href="{% url 'menu' %}?budget=50" class="budget-pill">
+                    <i class="bi bi-star-fill text-warning me-1"></i> Under ₹50 ({{ budget_50_count }})
+                </a>
+                <a href="{% url 'menu' %}?budget=100" class="budget-pill">
+                    <i class="bi bi-shield-check text-success me-1"></i> Under ₹100 ({{ budget_100_count }})
+                </a>
+                <a href="{% url 'menu' %}" class="budget-pill">
+                    All Prices
+                </a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 3 Steps Section -->
+<section class="py-5 bg-white border-bottom">
+    <div class="container">
+        <div class="text-center mb-5">
+            <span class="text-primary fw-bold text-uppercase small tracking-wide">Seamless Experience</span>
+            <h2 class="fw-bold">How Campus Pre-Order Works</h2>
+            <p class="text-muted">Grab your meal in three effortless steps</p>
+        </div>
+
+        <div class="row g-4 text-center">
+            <div class="col-md-4">
+                <div class="p-4 rounded-4 bg-light h-100 border border-light-subtle">
+                    <div class="rounded-circle bg-primary-subtle text-primary mx-auto mb-3 d-flex align-items-center justify-content-center" style="width: 64px; height: 64px; font-size: 1.8rem;">
+                        <i class="bi bi-phone"></i>
+                    </div>
+                    <h5 class="fw-bold">1. Browse & Add to Cart</h5>
+                    <p class="text-muted small mb-0">
+                        Explore dishes with real-time stock availability, student ratings, and prep times. Save your favourites!
+                    </p>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="p-4 rounded-4 bg-light h-100 border border-light-subtle">
+                    <div class="rounded-circle bg-primary-subtle text-primary mx-auto mb-3 d-flex align-items-center justify-content-center" style="width: 64px; height: 64px; font-size: 1.8rem;">
+                        <i class="bi bi-calendar2-check"></i>
+                    </div>
+                    <h5 class="fw-bold">2. Book Pickup Slot</h5>
+                    <p class="text-muted small mb-0">
+                        Reserve an exact 15-minute pickup interval with capacity control. Pay via Campus Wallet, UPI, or Cash.
+                    </p>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="p-4 rounded-4 bg-light h-100 border border-light-subtle">
+                    <div class="rounded-circle bg-primary-subtle text-primary mx-auto mb-3 d-flex align-items-center justify-content-center" style="width: 64px; height: 64px; font-size: 1.8rem;">
+                        <i class="bi bi-qr-code-scan"></i>
+                    </div>
+                    <h5 class="fw-bold">3. Flash QR Code & Collect</h5>
+                    <p class="text-muted small mb-0">
+                        Show your order's unique QR code at the counter. Staff scans and hands over your hot, fresh meal immediately.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Menu Categories -->
+<section class="py-5">
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-end mb-4">
+            <div>
+                <span class="text-primary fw-bold text-uppercase small">Canteen Sections</span>
+                <h2 class="fw-bold mb-0">Browse by Category</h2>
+            </div>
+            <a href="{% url 'menu' %}" class="btn btn-outline-primary btn-sm">
+                View All Items <i class="bi bi-arrow-right ms-1"></i>
+            </a>
+        </div>
+
+        <div class="row g-3">
+            {% for cat in categories %}
+            <div class="col-6 col-md-4 col-lg-2">
+                <a href="{% url 'menu' %}?category={{ cat.slug }}" class="category-card">
+                    <div class="category-icon-box">
+                        <i class="bi {{ cat.icon|default:'bi-cup-hot' }}"></i>
+                    </div>
+                    <h6 class="fw-bold mb-1 fs-6 text-truncate">{{ cat.name }}</h6>
+                    <small class="text-muted">{{ cat.active_items_count }} Items</small>
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- Today's Featured Specials -->
+<section class="py-5 bg-white border-top border-bottom">
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-end mb-4">
+            <div>
+                <span class="badge bg-warning text-dark mb-1"><i class="bi bi-stars me-1"></i> Chef's Recommendation</span>
+                <h2 class="fw-bold mb-0">Today's Specials</h2>
+            </div>
+            <a href="{% url 'menu' %}" class="btn btn-outline-secondary btn-sm">
+                Full Menu <i class="bi bi-arrow-right ms-1"></i>
+            </a>
+        </div>
+
+        <div class="row g-4">
+            {% for item in featured_items %}
+            <div class="col-12 col-sm-6 col-lg-4">
+                <div class="food-card">
+                    <div class="food-card-img-wrap">
+                        <img src="{{ item.get_photo }}" alt="{{ item.name }}" class="food-card-img" loading="lazy">
+                        
+                        <!-- Dietary Badge -->
+                        <div class="dietary-tag" title="{{ item.get_dietary_type_display }}">
+                            <div class="dietary-indicator {{ item.dietary_type|lower }}"></div>
+                        </div>
+
+                        <!-- Favourite Heart Button -->
+                        {% if user.is_authenticated %}
+                        <div class="fav-btn-wrap">
+                            <button class="fav-btn ajax-fav-btn {% if item.id in user_favorite_ids %}is-fav{% endif %}" 
+                                    data-item-id="{{ item.id }}" 
+                                    data-url="{% url 'toggle_favorite' item.id %}" 
+                                    title="Save to favourites">
+                                <i class="bi {% if item.id in user_favorite_ids %}bi-heart-fill text-danger{% else %}bi-heart{% endif %}"></i>
+                            </button>
+                        </div>
+                        {% endif %}
+
+                        <!-- Prep Time -->
+                        <div class="food-prep-badge">
+                            <i class="bi bi-clock me-1"></i> {{ item.prep_time }} mins
+                        </div>
+
+                        <!-- Video Kitchen Reel Preview Button -->
+                        <button type="button" class="video-preview-btn" 
+                                data-video-url="{{ item.get_video_reel }}" 
+                                data-title="{{ item.name }}" 
+                                data-price="{{ item.price }}" 
+                                data-prep="{{ item.prep_time }}" 
+                                data-item-id="{{ item.id }}" 
+                                title="Watch 15s Kitchen Prep Reel">
+                            <i class="bi bi-play-circle-fill text-warning"></i> Reel
+                        </button>
+
+                        {% if item.is_out_of_stock %}
+                        <div class="out-of-stock-overlay">Sold Out</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="food-card-body">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <h5 class="fw-bold mb-0">
+                                <a href="{% url 'item_detail' item.slug %}" class="text-decoration-none text-dark hover-primary">{{ item.name }}</a>
+                            </h5>
+                        </div>
+
+                        <!-- Ratings & Stock indicator -->
+                        <div class="d-flex align-items-center justify-content-between mb-2 small">
+                            <div class="d-flex align-items-center gap-1 star-rating">
+                                <i class="bi bi-star-fill text-warning"></i>
+                                <span class="fw-bold text-dark">{{ item.average_rating|default:"4.5" }}</span>
+                                <span class="text-muted">({{ item.review_count|default:"1" }})</span>
+                            </div>
+
+                            {% if item.is_low_stock %}
+                                <span class="badge bg-danger-subtle text-danger fw-semibold">Only {{ item.stock_quantity }} left!</span>
+                            {% elif item.stock_quantity > 0 %}
+                                <span class="badge bg-success-subtle text-success">In Stock ({{ item.stock_quantity }})</span>
+                            {% endif %}
+                        </div>
+
+                        <p class="text-muted small mb-3 flex-grow-1" style="display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">
+                            {{ item.description }}
+                        </p>
+
+                        <div class="d-flex align-items-center justify-content-between pt-2 border-top">
+                            <div class="food-card-price">₹{{ item.price }}</div>
+
+                            {% if not item.is_out_of_stock %}
+                            <form action="{% url 'add_to_cart' item.id %}" method="POST" class="ajax-add-to-cart m-0">
+                                {% csrf_token %}
+                                <input type="hidden" name="quantity" value="1">
+                                <button type="submit" class="btn btn-sm btn-primary d-flex align-items-center gap-1">
+                                    <i class="bi bi-plus-lg"></i> Add
+                                </button>
+                            </form>
+                            {% else %}
+                            <button class="btn btn-sm btn-secondary" disabled>Unavailable</button>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- Quick Stats / Canteen Counter Info -->
+<section class="py-5 bg-light">
+    <div class="container">
+        <div class="row g-4 text-center">
+            <div class="col-6 col-md-3">
+                <div class="p-3 bg-white rounded-3 shadow-sm border">
+                    <h3 class="fw-bold text-primary mb-1">Live Queue</h3>
+                    <div class="text-muted small">Estimated Wait Time</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="p-3 bg-white rounded-3 shadow-sm border">
+                    <h3 class="fw-bold text-primary mb-1">QR Pickup</h3>
+                    <div class="text-muted small">Instant Scan Handover</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="p-3 bg-white rounded-3 shadow-sm border">
+                    <h3 class="fw-bold text-primary mb-1">Slot Booking</h3>
+                    <div class="text-muted small">Interval Capacity Control</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="p-3 bg-white rounded-3 shadow-sm border">
+                    <h3 class="fw-bold text-primary mb-1">Under ₹30/50</h3>
+                    <div class="text-muted small">Budget Student Pricing</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
